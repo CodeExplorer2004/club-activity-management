@@ -21,6 +21,8 @@ import edu.fjut.clubactivity.user.enums.RoleCode;
 import edu.fjut.clubactivity.user.mapper.UserMapper;
 import edu.fjut.clubactivity.user.service.UserRoleService;
 import java.util.List;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -36,24 +38,27 @@ public class ClubServiceImpl implements ClubService {
     private final ClubMemberMapper clubMemberMapper;
     private final UserMapper userMapper;
     private final UserRoleService userRoleService;
+    private final Clock clock;
 
     public ClubServiceImpl(ClubMapper clubMapper,
                        ClubMemberMapper clubMemberMapper,
                        UserMapper userMapper,
-                       UserRoleService userRoleService) {
+                       UserRoleService userRoleService, Clock clock) {
         this.clubMapper = clubMapper;
         this.clubMemberMapper = clubMemberMapper;
         this.userMapper = userMapper;
         this.userRoleService = userRoleService;
+        this.clock = clock;
     }
 
     @Transactional
     @Override
     public long create(ClubAddDTO request, long adminId) {
+        // 与负责人交接共用用户行锁，取得锁后才建立角色查询快照。
+        User leader = userMapper.selectForUpdate(request.leaderUserId());
         if (!userRoleService.hasRole(adminId, RoleCode.ADMIN)) {
             throw BusinessException.forbidden("只有管理员可以创建社团");
         }
-        User leader = userMapper.selectById(request.leaderUserId());
         if (leader == null || !Boolean.TRUE.equals(leader.getEnabled())
                 || !userRoleService.hasRole(leader.getId(), RoleCode.STUDENT)) {
             throw BusinessException.badRequest("只能选择已启用的学生作为负责人");
@@ -88,6 +93,41 @@ public class ClubServiceImpl implements ClubService {
             throw BusinessException.badRequest("已经是该社团成员");
         }
         return club.getId();
+    }
+
+    @Override
+    @Transactional
+    public void transferLeader(long clubId, long nextLeaderId) {
+        Club club = clubMapper.selectForUpdate(clubId);
+        if (club == null || !ClubStatus.ACTIVE.code().equals(club.getStatus())) throw BusinessException.notFound("社团不存在或已停用");
+        long previousId = club.getLeaderUserId();
+        if (previousId == nextLeaderId) throw BusinessException.badRequest("请选择不同的新负责人");
+        // 同一人的多社团交接串行检查角色；双方用户按 ID 顺序加锁，避免相互交接时倒序等待。
+        User lower = userMapper.selectForUpdate(Math.min(previousId, nextLeaderId));
+        User higher = userMapper.selectForUpdate(Math.max(previousId, nextLeaderId));
+        User next = nextLeaderId < previousId ? lower : higher;
+        if (next == null || !Boolean.TRUE.equals(next.getEnabled()) || !userRoleService.hasRole(nextLeaderId, RoleCode.STUDENT)) {
+            throw BusinessException.badRequest("只能选择已启用的学生作为负责人");
+        }
+        clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, clubId).set(Club::getLeaderUserId, nextLeaderId));
+        clubMemberMapper.update(null, Wrappers.<ClubMember>lambdaUpdate().eq(ClubMember::getClubId, clubId)
+                .eq(ClubMember::getUserId, previousId).set(ClubMember::getStatus, MemberStatus.LEFT.code()));
+        ClubMember nextMember = clubMemberMapper.selectOne(Wrappers.<ClubMember>lambdaQuery()
+                .eq(ClubMember::getClubId, clubId).eq(ClubMember::getUserId, nextLeaderId));
+        if (nextMember == null) {
+            nextMember = new ClubMember();
+            nextMember.setClubId(clubId);
+            nextMember.setUserId(nextLeaderId);
+        }
+        if (!MemberStatus.ACTIVE.code().equals(nextMember.getStatus())) nextMember.setJoinedAt(LocalDateTime.now(clock));
+        nextMember.setStatus(MemberStatus.ACTIVE.code());
+        nextMember.setMemberRole(MemberRole.LEADER.code());
+        if (nextMember.getId() == null) clubMemberMapper.insert(nextMember);
+        else clubMemberMapper.updateById(nextMember);
+        userRoleService.grantIfAbsent(nextLeaderId, RoleCode.LEADER);
+        if (clubMapper.selectCount(Wrappers.<Club>lambdaQuery().eq(Club::getLeaderUserId, previousId)) == 0) {
+            userRoleService.revoke(previousId, RoleCode.LEADER);
+        }
     }
 
     @Override

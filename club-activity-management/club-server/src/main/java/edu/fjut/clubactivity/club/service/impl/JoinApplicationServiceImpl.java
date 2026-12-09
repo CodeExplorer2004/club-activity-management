@@ -148,7 +148,10 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
             member = new ClubMember();
             member.setClubId(clubId);
             member.setUserId(userId);
+        }
+        if (!MemberStatus.ACTIVE.code().equals(member.getStatus())) {
             member.setMemberRole(MemberRole.MEMBER.code());
+            member.setJoinedAt(LocalDateTime.now(businessClock));
         }
         member.setStatus(MemberStatus.ACTIVE.code());
         if (member.getId() == null) {

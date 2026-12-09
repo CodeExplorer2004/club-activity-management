@@ -47,6 +47,25 @@ it('edits club details without sending a new leader or creating another club', a
   expect(page.dialogVisible).toBe(false)
 })
 
+it('transfers leadership through a separate action after selecting another student', async () => {
+  const writes = []
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'patch') writes.push({ url: config.url, data: JSON.parse(config.data) })
+    return response(config, { records: [], total: 0 })
+  }
+  vi.spyOn(ElMessage, 'warning').mockImplementation(() => {})
+  vi.spyOn(ElMessage, 'success').mockImplementation(() => {})
+  const page = mount(AdminClub)
+  await settle()
+  page.openTransfer({ id: 8, name: '阅读社', leaderUserId: 12 })
+  await page.transferLeader()
+  expect(writes).toEqual([])
+  page.newLeaderId = 20
+  await page.transferLeader()
+  expect(writes).toEqual([{ url: '/admin/clubs/8/leader', data: { leaderUserId: 20 } }])
+  expect(page.transferVisible).toBe(false)
+})
+
 it('club form validates before sending and blocks duplicate creation while the server is pending', async () => {
   const requests = []
   let finish

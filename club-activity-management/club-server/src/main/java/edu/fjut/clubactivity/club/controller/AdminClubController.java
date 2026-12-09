@@ -3,6 +3,7 @@ package edu.fjut.clubactivity.club.controller;
 import cn.dev33.satoken.stp.StpUtil;
 import edu.fjut.clubactivity.club.dto.ClubAddDTO;
 import edu.fjut.clubactivity.club.dto.ClubUpdateDTO;
+import edu.fjut.clubactivity.club.dto.LeaderTransferDTO;
 import edu.fjut.clubactivity.club.service.ClubService;
 import edu.fjut.clubactivity.club.vo.AdminClubVO;
 import edu.fjut.clubactivity.common.PageQuery;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,6 +45,14 @@ public class AdminClubController {
     public Result<PageResult<AdminClubVO>> list(@Valid @ModelAttribute PageQuery page) {
         StpUtil.checkRole(RoleCode.ADMIN.code());
         return Result.success(clubService.listForAdmin(page));
+    }
+
+    @PatchMapping("/{clubId}/leader")
+    @Operation(summary = "交接负责人并使原负责人退出该社团")
+    public Result<Void> transferLeader(@PathVariable @Positive long clubId, @Valid @RequestBody LeaderTransferDTO request) {
+        StpUtil.checkRole(RoleCode.ADMIN.code());
+        clubService.transferLeader(clubId, request.leaderUserId());
+        return Result.success();
     }
 
     @PutMapping("/{clubId}")

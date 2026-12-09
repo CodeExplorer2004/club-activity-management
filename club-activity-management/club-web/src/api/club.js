@@ -8,6 +8,7 @@ export const clubApi = {
   adminList: (params) => http.get('/admin/clubs', { params }),
   create: (payload) => http.post('/admin/clubs', payload),
   update: (id, payload) => http.put(`/admin/clubs/${id}`, payload),
+  transferLeader: (id, leaderUserId) => http.patch(`/admin/clubs/${id}/leader`, { leaderUserId }),
   apply: (clubId, reason) => http.post(`/clubs/${clubId}/join-applications`, { reason }),
   myApplications: (params) => http.get('/me/join-applications', { params }),
   leaderApplications: (params) => http.get('/leader/join-applications', { params }),

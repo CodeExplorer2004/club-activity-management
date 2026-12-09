@@ -25,6 +25,12 @@ public class UserRoleServiceImpl implements UserRoleService {
         return userRoleMapper.countRole(userId, role.code()) > 0;
     }
 
+    @Override
+    public void revoke(long userId, RoleCode role) {
+        userRoleMapper.delete(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, userId)
+                .eq(UserRole::getRoleId, requireRole(role).getId()));
+    }
+
     private Role requireRole(RoleCode code) {
         Role role = roleMapper.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getRoleCode, code.code()));
         if (role == null) throw new IllegalStateException("缺少系统角色：" + code.code());
