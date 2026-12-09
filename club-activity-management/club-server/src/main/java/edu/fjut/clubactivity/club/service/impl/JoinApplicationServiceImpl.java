@@ -1,0 +1,179 @@
+package edu.fjut.clubactivity.club.service.impl;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import edu.fjut.clubactivity.club.dto.JoinApplicationAuditDTO;
+import edu.fjut.clubactivity.club.entity.Club;
+import edu.fjut.clubactivity.club.entity.ClubMember;
+import edu.fjut.clubactivity.club.entity.JoinApplication;
+import edu.fjut.clubactivity.club.enums.ClubStatus;
+import edu.fjut.clubactivity.club.enums.JoinApplicationStatus;
+import edu.fjut.clubactivity.club.enums.MemberRole;
+import edu.fjut.clubactivity.club.enums.MemberStatus;
+import edu.fjut.clubactivity.club.mapper.ClubMapper;
+import edu.fjut.clubactivity.club.mapper.ClubMemberMapper;
+import edu.fjut.clubactivity.club.mapper.JoinApplicationMapper;
+import edu.fjut.clubactivity.club.service.ClubService;
+import edu.fjut.clubactivity.club.service.JoinApplicationService;
+import edu.fjut.clubactivity.club.vo.JoinApplicationVO;
+import edu.fjut.clubactivity.common.BusinessException;
+import edu.fjut.clubactivity.common.PageQuery;
+import edu.fjut.clubactivity.common.PageResult;
+import edu.fjut.clubactivity.common.enums.AuditDecision;
+import edu.fjut.clubactivity.user.entity.User;
+import edu.fjut.clubactivity.user.mapper.UserMapper;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class JoinApplicationServiceImpl implements JoinApplicationService {
+
+    private final JoinApplicationMapper applicationMapper;
+    private final ClubMemberMapper memberMapper;
+    private final ClubMapper clubMapper;
+    private final UserMapper userMapper;
+    private final ClubService clubService;
+    private final Clock businessClock;
+
+    public JoinApplicationServiceImpl(JoinApplicationMapper applicationMapper,
+                                  ClubMemberMapper memberMapper,
+                                  ClubMapper clubMapper,
+                                  UserMapper userMapper,
+                                  ClubService clubService,
+                                  Clock businessClock) {
+        this.applicationMapper = applicationMapper;
+        this.memberMapper = memberMapper;
+        this.clubMapper = clubMapper;
+        this.userMapper = userMapper;
+        this.clubService = clubService;
+        this.businessClock = businessClock;
+    }
+
+    @Transactional
+    @Override
+    public long apply(long clubId, long userId, String reason) {
+        clubService.detail(clubId);
+        Long memberCount = memberMapper.selectCount(Wrappers.<ClubMember>lambdaQuery()
+                .eq(ClubMember::getClubId, clubId)
+                .eq(ClubMember::getUserId, userId)
+                .eq(ClubMember::getStatus, MemberStatus.ACTIVE.code()));
+        if (memberCount > 0) {
+            throw BusinessException.badRequest("已经是该社团成员");
+        }
+        Long pendingCount = applicationMapper.selectCount(Wrappers.<JoinApplication>lambdaQuery()
+                .eq(JoinApplication::getClubId, clubId)
+                .eq(JoinApplication::getUserId, userId)
+                .eq(JoinApplication::getStatus, JoinApplicationStatus.PENDING.code()));
+        if (pendingCount > 0) {
+            throw BusinessException.badRequest("已经存在待审核的入社申请");
+        }
+
+        JoinApplication application = new JoinApplication();
+        application.setClubId(clubId);
+        application.setUserId(userId);
+        application.setApplyReason(reason.trim());
+        application.setStatus(JoinApplicationStatus.PENDING.code());
+        try {
+            applicationMapper.insert(application);
+        } catch (DuplicateKeyException exception) {
+            // pending_marker 唯一约束负责关闭“两个请求同时通过先查后插”的竞态窗口。
+            throw BusinessException.badRequest("已经存在待审核的入社申请");
+        }
+        return application.getId();
+    }
+
+    @Transactional
+    @Override
+    public void decide(long applicationId, long leaderId, JoinApplicationAuditDTO request) {
+        JoinApplication application = applicationMapper.selectById(applicationId);
+        if (application == null) {
+            throw BusinessException.notFound("入社申请不存在");
+        }
+        clubService.requireLeader(application.getClubId(), leaderId);
+        if (!JoinApplicationStatus.PENDING.code().equals(application.getStatus())) {
+            throw BusinessException.badRequest("该申请已经处理");
+        }
+        if (request.decision() == AuditDecision.REJECT
+                && (request.reason() == null || request.reason().isBlank())) {
+            throw BusinessException.badRequest("驳回申请时必须填写理由");
+        }
+
+        String nextStatus = request.decision() == AuditDecision.APPROVE ? JoinApplicationStatus.APPROVED.code() : JoinApplicationStatus.REJECTED.code();
+        int updated = applicationMapper.update(null, Wrappers.<JoinApplication>lambdaUpdate()
+                .set(JoinApplication::getStatus, nextStatus)
+                .set(JoinApplication::getReviewReason,
+                        request.reason() == null ? null : request.reason().trim())
+                .set(JoinApplication::getReviewedBy, leaderId)
+                .set(JoinApplication::getReviewedAt, LocalDateTime.now(businessClock))
+                .eq(JoinApplication::getId, applicationId)
+                .eq(JoinApplication::getStatus, JoinApplicationStatus.PENDING.code()));
+        if (updated == 0) {
+            throw BusinessException.badRequest("该申请已经处理");
+        }
+
+        if (JoinApplicationStatus.APPROVED.code().equals(nextStatus)) {
+            activateMembership(application.getClubId(), application.getUserId());
+        }
+    }
+
+    @Override
+    public PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query) {
+        var filter = Wrappers.<JoinApplication>lambdaQuery()
+                .exists("""
+                        select 1 from club_info c where c.id = club_join_application.club_id
+                        and c.leader_user_id = {0} and c.status = {1}
+                        """, leaderId, ClubStatus.ACTIVE.code())
+                .orderByDesc(JoinApplication::getCreatedAt).orderByDesc(JoinApplication::getId);
+        return toResponses(PageResult.from(applicationMapper.selectPage(query.toPage(), filter)));
+    }
+
+    @Override
+    public PageResult<JoinApplicationVO> listForUser(long userId, PageQuery query) {
+        return toResponses(PageResult.from(applicationMapper.selectPage(query.toPage(), Wrappers.<JoinApplication>lambdaQuery()
+                .eq(JoinApplication::getUserId, userId)
+                .orderByDesc(JoinApplication::getCreatedAt).orderByDesc(JoinApplication::getId))));
+    }
+
+    private void activateMembership(long clubId, long userId) {
+        ClubMember member = memberMapper.selectOne(Wrappers.<ClubMember>lambdaQuery()
+                .eq(ClubMember::getClubId, clubId)
+                .eq(ClubMember::getUserId, userId));
+        if (member == null) {
+            member = new ClubMember();
+            member.setClubId(clubId);
+            member.setUserId(userId);
+            member.setMemberRole(MemberRole.MEMBER.code());
+        }
+        member.setStatus(MemberStatus.ACTIVE.code());
+        if (member.getId() == null) {
+            try {
+                memberMapper.insert(member);
+            } catch (DuplicateKeyException exception) {
+                throw BusinessException.badRequest("已经是该社团成员");
+            }
+        } else {
+            memberMapper.updateById(member);
+        }
+    }
+
+    private PageResult<JoinApplicationVO> toResponses(PageResult<JoinApplication> page) {
+        if (page.records().isEmpty()) return new PageResult<>(List.of(), page.total(), page.page(), page.size());
+        Map<Long, Club> clubs = clubMapper.selectByIds(page.records().stream().map(JoinApplication::getClubId).distinct().toList())
+                .stream().collect(Collectors.toMap(Club::getId, Function.identity()));
+        Map<Long, User> users = userMapper.selectByIds(page.records().stream().map(JoinApplication::getUserId).distinct().toList())
+                .stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        return page.map(application -> {
+            Club club = clubs.get(application.getClubId());
+            User user = users.get(application.getUserId());
+            return new JoinApplicationVO(application.getId(), application.getClubId(), club.getClubName(),
+                    application.getUserId(), user.getStudentNo(), user.getRealName(),
+                    application.getApplyReason(), application.getStatus(), application.getReviewReason(), application.getCreatedAt());
+        });
+    }
+}
