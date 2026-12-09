@@ -1,0 +1,182 @@
+<script setup>
+import { ActivityAuditStatus } from '../../constants/business'
+
+import { validateForm } from '../../utils/formValidation'
+import { useSubmission } from '../../composables/useSubmission'
+import ListPagination from '../../components/ListPagination.vue'
+import { usePagedList } from '../../composables/usePagedList'
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { activityApi } from '../../api/activity'
+import { usePagedOptions } from '../../composables/usePagedOptions'
+import { clubApi } from '../../api/club'
+import { activityAuditStatusLabel, activityPhaseLabel } from '../../utils/activityPresentation'
+
+const { submitting, run } = useSubmission()
+
+const { records: activities, total, page, size, loading, load } = usePagedList(activityApi.leaderList)
+const { options: clubs, loading: clubLoading, hasMore: moreClubs, search: searchClubs, more: loadMoreClubs } = usePagedOptions(clubApi.leaderList)
+const formVisible = ref(false)
+const detailVisible = ref(false)
+const editingId = ref(null)
+const selectedActivity = ref(null)
+const form = reactive({
+  clubId: null, title: '', description: '', location: '', capacity: 20,
+  signupStartAt: '', signupEndAt: '', startAt: '', endAt: '',
+})
+
+function resetForm() {
+  Object.assign(form, {
+    clubId: null, title: '', description: '', location: '', capacity: 20,
+    signupStartAt: '', signupEndAt: '', startAt: '', endAt: '',
+  })
+}
+
+function openCreate() {
+  editingId.value = null
+  selectedActivity.value = null
+  resetForm()
+  searchClubs()
+  formVisible.value = true
+}
+
+function openEdit(activity) {
+  editingId.value = activity.id
+  clubs.value = [{ id: activity.clubId, name: activity.clubName }]
+  selectedActivity.value = activity
+  Object.assign(form, {
+    clubId: activity.clubId,
+    title: activity.title,
+    description: activity.description,
+    location: activity.location,
+    capacity: activity.capacity,
+    signupStartAt: activity.signupStartAt,
+    signupEndAt: activity.signupEndAt,
+    startAt: activity.startAt,
+    endAt: activity.endAt,
+  })
+  formVisible.value = true
+}
+
+function openDetail(activity) {
+  selectedActivity.value = activity
+  detailVisible.value = true
+}
+
+async function saveActivity() {
+  const validationError = validateForm('activity', form)
+  if (validationError) { ElMessage.warning(validationError); return }
+  return run(async () => {
+    if (editingId.value) {
+      await activityApi.update(editingId.value, form)
+      ElMessage.success('活动修改已保存')
+    } else {
+      await activityApi.create(form)
+      ElMessage.success('活动草稿已创建')
+    }
+    formVisible.value = false
+    await load()
+  })
+}
+
+async function submit(row) {
+  return run(async () => {
+    await activityApi.submit(row.id)
+    ElMessage.success('已提交管理员审核')
+    await load()
+  })
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <el-card class="page-card">
+    <div class="toolbar">
+      <h1 class="page-title" style="margin: 0">活动管理</h1>
+      <el-button :disabled="submitting" type="primary" @click="openCreate">创建活动</el-button>
+    </div>
+    <el-table v-loading="loading" :data="activities" empty-text="暂无活动">
+      <el-table-column prop="title" label="活动" min-width="180" />
+      <el-table-column prop="clubName" label="社团" width="180" />
+      <el-table-column label="审核状态" width="110">
+        <template #default="scope">{{ activityAuditStatusLabel(scope.row.auditStatus) }}</template>
+      </el-table-column>
+      <el-table-column label="活动阶段" width="120">
+        <template #default="scope">{{ activityPhaseLabel(scope.row.phase) }}</template>
+      </el-table-column>
+      <el-table-column label="驳回理由" min-width="220">
+        <template #default="scope">{{ scope.row.rejectReason || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="230" fixed="right">
+        <template #default="scope">
+          <el-button :disabled="submitting" link @click="openDetail(scope.row)">查看详情</el-button>
+          <el-button
+            :disabled="submitting"
+            v-if="[ActivityAuditStatus.DRAFT, ActivityAuditStatus.REJECTED].includes(scope.row.auditStatus)"
+            type="primary"
+            link
+            @click="openEdit(scope.row)"
+          >编辑</el-button>
+          <el-button
+            :disabled="submitting"
+            v-if="[ActivityAuditStatus.DRAFT, ActivityAuditStatus.REJECTED].includes(scope.row.auditStatus)"
+            type="success"
+            link
+            @click="submit(scope.row)"
+          >提交审核</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
+  </el-card>
+
+  <el-dialog v-model="formVisible" :title="editingId ? '编辑活动' : '创建活动'" width="720px">
+    <el-alert
+      v-if="editingId && selectedActivity?.rejectReason"
+      :title="`上次驳回理由：${selectedActivity.rejectReason}`"
+      type="warning"
+      :closable="false"
+      style="margin-bottom: 16px"
+    />
+    <el-form label-width="180px">
+      <el-form-item label="所属社团">
+        <el-select filterable remote :remote-method="searchClubs" :loading="clubLoading" v-model="form.clubId" :disabled="Boolean(editingId)" style="width: 100%">
+          <el-option v-for="club in clubs" :key="club.id" :label="club.name" :value="club.id" />
+          <template #footer><el-button v-if="moreClubs" :loading="clubLoading" @click="loadMoreClubs">加载更多</el-button></template>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="活动名称"><el-input v-model="form.title" /></el-form-item>
+      <el-form-item label="活动详情（含流程与安全说明）">
+        <el-input v-model="form.description" type="textarea" :rows="5" maxlength="2000" show-word-limit />
+      </el-form-item>
+      <el-form-item label="活动地点"><el-input v-model="form.location" /></el-form-item>
+      <el-form-item label="人数上限"><el-input-number v-model="form.capacity" :min="1" /></el-form-item>
+      <el-form-item label="报名开始"><el-date-picker v-model="form.signupStartAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" /></el-form-item>
+      <el-form-item label="报名截止"><el-date-picker v-model="form.signupEndAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" /></el-form-item>
+      <el-form-item label="活动开始"><el-date-picker v-model="form.startAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" /></el-form-item>
+      <el-form-item label="活动结束"><el-date-picker v-model="form.endAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" /></el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button :disabled="submitting" @click="formVisible = false">取消</el-button>
+      <el-button :disabled="submitting" type="primary" :loading="submitting" @click="saveActivity">{{ editingId ? '保存修改' : '保存草稿' }}</el-button>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="detailVisible" title="活动详情" width="720px">
+    <el-descriptions v-if="selectedActivity" :column="2" border>
+      <el-descriptions-item label="活动名称" :span="2">{{ selectedActivity.title }}</el-descriptions-item>
+      <el-descriptions-item label="所属社团">{{ selectedActivity.clubName }}</el-descriptions-item>
+      <el-descriptions-item label="人数上限">{{ selectedActivity.capacity }}</el-descriptions-item>
+      <el-descriptions-item label="活动地点" :span="2">{{ selectedActivity.location }}</el-descriptions-item>
+      <el-descriptions-item label="活动详情" :span="2">{{ selectedActivity.description }}</el-descriptions-item>
+      <el-descriptions-item label="报名开始">{{ selectedActivity.signupStartAt }}</el-descriptions-item>
+      <el-descriptions-item label="报名截止">{{ selectedActivity.signupEndAt }}</el-descriptions-item>
+      <el-descriptions-item label="活动开始">{{ selectedActivity.startAt }}</el-descriptions-item>
+      <el-descriptions-item label="活动结束">{{ selectedActivity.endAt }}</el-descriptions-item>
+      <el-descriptions-item v-if="selectedActivity.rejectReason" label="驳回理由" :span="2">
+        {{ selectedActivity.rejectReason }}
+      </el-descriptions-item>
+    </el-descriptions>
+  </el-dialog>
+</template>

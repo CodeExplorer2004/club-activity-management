@@ -1,0 +1,13 @@
+import { http } from '../utils/http'
+
+export const clubApi = {
+  leaderList: (params) => http.get('/leader/clubs', { params }),
+  list: (params) => http.get('/clubs', { params }),
+  adminList: (params) => http.get('/admin/clubs', { params }),
+  create: (payload) => http.post('/admin/clubs', payload),
+  apply: (clubId, reason) => http.post(`/clubs/${clubId}/join-applications`, { reason }),
+  myApplications: (params) => http.get('/me/join-applications', { params }),
+  leaderApplications: (params) => http.get('/leader/join-applications', { params }),
+  decideApplication: (id, decision, reason) =>
+    http.patch(`/leader/join-applications/${id}`, { decision, reason }),
+}

@@ -1,0 +1,67 @@
+<script setup>
+import { Role } from '../constants/business'
+
+import { useSubmission } from '../composables/useSubmission'
+import { useRouter } from 'vue-router'
+import { session } from '../stores/session'
+import { http } from '../utils/http'
+
+const router = useRouter()
+const { submitting, run } = useSubmission()
+
+async function logout() {
+  return run(async () => {
+    try {
+      await http.post('/auth/logout')
+    } finally {
+      session.logout()
+      router.push('/login')
+    }
+  })
+}
+</script>
+
+<template>
+  <el-container class="layout">
+    <el-header class="header">
+      <strong>社团活动管理系统</strong>
+      <div class="header-actions">
+        <span v-if="session.state.user">你好，{{ session.state.user.realName }}</span>
+        <el-button :disabled="submitting" v-if="session.state.token" text @click="logout">退出登录</el-button>
+        <template v-else>
+          <el-button text @click="$router.push('/login')">登录</el-button>
+          <el-button type="primary" @click="$router.push('/register')">注册</el-button>
+        </template>
+      </div>
+    </el-header>
+    <el-container>
+      <el-aside width="220px" class="aside">
+        <el-menu router :default-active="$route.path">
+          <el-menu-item index="/">首页</el-menu-item>
+          <el-menu-item index="/clubs">社团广场</el-menu-item>
+          <el-menu-item index="/activities">活动广场</el-menu-item>
+          <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/registrations">我的活动</el-menu-item>
+          <template v-if="session.hasRole(Role.LEADER)">
+            <el-menu-item index="/leader/join-applications">入社申请审核</el-menu-item>
+            <el-menu-item index="/leader/activities">活动管理</el-menu-item>
+            <el-menu-item index="/leader/attendance">活动签到</el-menu-item>
+          </template>
+          <template v-if="session.hasRole(Role.ADMIN)">
+            <el-menu-item index="/admin/users">用户管理</el-menu-item>
+            <el-menu-item index="/admin/clubs">社团管理</el-menu-item>
+            <el-menu-item index="/admin/activity-audit">活动审核</el-menu-item>
+            <el-menu-item index="/admin/dashboard">数据统计</el-menu-item>
+          </template>
+        </el-menu>
+      </el-aside>
+      <el-main><router-view /></el-main>
+    </el-container>
+  </el-container>
+</template>
+
+<style scoped>
+.layout { min-height: 100vh; }
+.header { display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.aside { background: #fff; border-right: 1px solid #e5e7eb; }
+</style>

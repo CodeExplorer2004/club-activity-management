@@ -1,0 +1,79 @@
+import { createRenderer, nextTick, ssrContextKey } from 'vue'
+import { afterEach, expect, it, vi } from 'vitest'
+import { ElMessage } from 'element-plus'
+import AdminClub from './club/AdminClubView.vue'
+import ActivityList from './activity/ActivityListView.vue'
+import { http } from '../utils/http'
+
+const originalAdapter = http.defaults.adapter
+const apps = []
+afterEach(() => {
+  apps.forEach((app) => app.unmount())
+  apps.length = 0
+  http.defaults.adapter = originalAdapter
+  vi.restoreAllMocks()
+})
+
+function mount(component) {
+  const renderer = createRenderer({
+    createElement: () => ({}), createText: () => ({}), createComment: () => ({}),
+    insert() {}, remove() {}, setText() {}, setElementText() {}, patchProp() {},
+    parentNode: () => null, nextSibling: () => null,
+  })
+  const app = renderer.createApp(component)
+  app.provide(ssrContextKey, { modules: new Set() })
+  app.config.warnHandler = () => {}
+  app.mount({})
+  apps.push(app)
+  return app._instance.setupState
+}
+
+const response = (config, data) => ({ data: { code: 0, data }, status: 200, headers: {}, config })
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+it('club form validates before sending and blocks duplicate creation while the server is pending', async () => {
+  const requests = []
+  let finish
+  http.defaults.adapter = async (config) => {
+    requests.push({ method: config.method, url: config.url })
+    if (config.method === 'post') return new Promise((resolve) => { finish = () => resolve(response(config, null)) })
+    return response(config, { records: [], total: 0, page: 1, size: 10 })
+  }
+  vi.spyOn(ElMessage, 'warning').mockImplementation(() => {})
+  vi.spyOn(ElMessage, 'success').mockImplementation(() => {})
+  const page = mount(AdminClub)
+  await page.createClub()
+  await settle()
+  expect(requests.filter((request) => request.method === 'post')).toEqual([])
+  Object.assign(page.form, { name: '读书社', description: '共同阅读', leaderUserId: 12 })
+  const first = page.createClub()
+  await settle()
+  await page.createClub()
+  expect(requests.filter((request) => request.method === 'post')).toEqual([{ method: 'post', url: '/admin/clubs' }])
+  expect(page.submitting).toBe(true)
+  finish()
+  await first
+  expect(page.submitting).toBe(false)
+  expect(page.dialogVisible).toBe(false)
+})
+
+it('activity phase changes reset server paging and display server-filtered records', async () => {
+  const requests = []
+  http.defaults.adapter = async (config) => {
+    requests.push({ ...config.params })
+    return response(config, { records: [{ id: 5, phase: config.params.phase }], total: 1, page: config.params.page, size: config.params.size })
+  }
+  const page = mount(ActivityList)
+  await settle()
+  page.page = 3
+  await page.load()
+  page.phaseFilter = 'FINISHED'
+  await nextTick()
+  await settle()
+  expect(requests).toEqual([
+    { page: 1, size: 10, phase: 'ACTIVE' },
+    { page: 3, size: 10, phase: 'ACTIVE' },
+    { page: 1, size: 10, phase: 'FINISHED' },
+  ])
+  expect(page.activities).toEqual([{ id: 5, phase: 'FINISHED' }])
+})
