@@ -1,0 +1,283 @@
+package edu.fjut.clubactivity.activity.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import edu.fjut.clubactivity.activity.dto.ActivityAddDTO;
+import edu.fjut.clubactivity.activity.dto.ActivityAuditDTO;
+import edu.fjut.clubactivity.activity.entity.Activity;
+import edu.fjut.clubactivity.activity.entity.ActivityAudit;
+import edu.fjut.clubactivity.activity.enums.ActivityAuditStatus;
+import edu.fjut.clubactivity.activity.enums.ActivityPhase;
+import edu.fjut.clubactivity.activity.mapper.ActivityAuditMapper;
+import edu.fjut.clubactivity.activity.mapper.ActivityMapper;
+import edu.fjut.clubactivity.activity.service.ActivityService;
+import edu.fjut.clubactivity.activity.vo.ActivityVO;
+import edu.fjut.clubactivity.club.entity.Club;
+import edu.fjut.clubactivity.club.enums.ClubStatus;
+import edu.fjut.clubactivity.club.mapper.ClubMapper;
+import edu.fjut.clubactivity.club.service.ClubService;
+import edu.fjut.clubactivity.common.BusinessException;
+import edu.fjut.clubactivity.common.PageQuery;
+import edu.fjut.clubactivity.common.PageResult;
+import edu.fjut.clubactivity.common.enums.AuditDecision;
+import edu.fjut.clubactivity.user.enums.RoleCode;
+import edu.fjut.clubactivity.user.service.UserRoleService;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ActivityServiceImpl implements ActivityService {
+
+    private final ActivityMapper activityMapper;
+    private final ActivityAuditMapper auditMapper;
+    private final ClubMapper clubMapper;
+    private final ClubService clubService;
+    private final Clock businessClock;
+    private final UserRoleService userRoleService;
+
+    public ActivityServiceImpl(ActivityMapper activityMapper,
+                           ActivityAuditMapper auditMapper,
+                           ClubMapper clubMapper,
+                           ClubService clubService,
+                           Clock businessClock, UserRoleService userRoleService) {
+        this.activityMapper = activityMapper;
+        this.auditMapper = auditMapper;
+        this.clubMapper = clubMapper;
+        this.clubService = clubService;
+        this.businessClock = businessClock;
+        this.userRoleService = userRoleService;
+    }
+
+    @Transactional
+    @Override
+    public long create(long leaderId, ActivityAddDTO request) {
+        clubService.requireLeader(request.clubId(), leaderId);
+        validateTimeOrder(request);
+
+        Activity activity = new Activity();
+        activity.setClubId(request.clubId());
+        activity.setTitle(request.title().trim());
+        activity.setDescription(request.description().trim());
+        activity.setLocation(request.location().trim());
+        activity.setCapacity(request.capacity());
+        activity.setSignupStartAt(request.signupStartAt());
+        activity.setSignupEndAt(request.signupEndAt());
+        activity.setStartAt(request.startAt());
+        activity.setEndAt(request.endAt());
+        activity.setAuditStatus(ActivityAuditStatus.DRAFT.code());
+        activity.setCreatedBy(leaderId);
+        activity.setUpdatedAt(LocalDateTime.now(businessClock));
+        activityMapper.insert(activity);
+        return activity.getId();
+    }
+
+    @Transactional
+    @Override
+    public void update(long activityId, long leaderId, ActivityAddDTO request) {
+        Activity activity = requireActivity(activityId);
+        clubService.requireLeader(activity.getClubId(), leaderId);
+        if (!ActivityAuditStatus.DRAFT.code().equals(activity.getAuditStatus())
+                && !ActivityAuditStatus.REJECTED.code().equals(activity.getAuditStatus())) {
+            throw BusinessException.badRequest("只有草稿或已驳回活动可以修改");
+        }
+        if (!Objects.equals(activity.getClubId(), request.clubId())) {
+            throw BusinessException.badRequest("活动不能转移到其他社团");
+        }
+        validateTimeOrder(request);
+
+        int updated = activityMapper.update(null, Wrappers.<Activity>lambdaUpdate()
+                .set(Activity::getTitle, request.title().trim())
+                .set(Activity::getDescription, request.description().trim())
+                .set(Activity::getLocation, request.location().trim())
+                .set(Activity::getCapacity, request.capacity())
+                .set(Activity::getSignupStartAt, request.signupStartAt())
+                .set(Activity::getSignupEndAt, request.signupEndAt())
+                .set(Activity::getStartAt, request.startAt())
+                .set(Activity::getEndAt, request.endAt())
+                .set(Activity::getUpdatedAt, LocalDateTime.now(businessClock))
+                .eq(Activity::getId, activityId)
+                .in(Activity::getAuditStatus, ActivityAuditStatus.DRAFT.code(), ActivityAuditStatus.REJECTED.code()));
+        if (updated == 0) {
+            throw BusinessException.badRequest("活动状态已经变化，请刷新后重试");
+        }
+    }
+
+    @Transactional
+    @Override
+    public void submit(long activityId, long leaderId) {
+        Activity activity = requireActivity(activityId);
+        clubService.requireLeader(activity.getClubId(), leaderId);
+        if (!ActivityAuditStatus.DRAFT.code().equals(activity.getAuditStatus())
+                && !ActivityAuditStatus.REJECTED.code().equals(activity.getAuditStatus())) {
+            throw BusinessException.badRequest("只有草稿或已驳回活动可以提交");
+        }
+        int updated = activityMapper.update(null, Wrappers.<Activity>lambdaUpdate()
+                .set(Activity::getAuditStatus, ActivityAuditStatus.PENDING.code())
+                .set(Activity::getRejectReason, null)
+                .set(Activity::getUpdatedAt, LocalDateTime.now(businessClock))
+                .eq(Activity::getId, activityId)
+                .in(Activity::getAuditStatus, ActivityAuditStatus.DRAFT.code(), ActivityAuditStatus.REJECTED.code()));
+        if (updated == 0) {
+            throw BusinessException.badRequest("活动状态已经变化，请刷新后重试");
+        }
+    }
+
+    @Transactional
+    @Override
+    public void decide(long activityId, long adminId, ActivityAuditDTO request) {
+        if (!userRoleService.hasRole(adminId, RoleCode.ADMIN)) {
+            throw BusinessException.forbidden("只有管理员可以审核活动");
+        }
+        Activity activity = requireActivity(activityId);
+        if (!ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())) {
+            throw BusinessException.badRequest("只有待审核活动可以审批");
+        }
+        if (request.decision() == AuditDecision.REJECT
+                && (request.reason() == null || request.reason().isBlank())) {
+            throw BusinessException.badRequest("驳回活动时必须填写理由");
+        }
+
+        String nextStatus = request.decision() == AuditDecision.APPROVE ? ActivityAuditStatus.APPROVED.code() : ActivityAuditStatus.REJECTED.code();
+        int updated = activityMapper.update(null, Wrappers.<Activity>lambdaUpdate()
+                .set(Activity::getAuditStatus, nextStatus)
+                .set(Activity::getRejectReason,
+                        request.decision() == AuditDecision.REJECT ? request.reason().trim() : null)
+                .set(Activity::getUpdatedAt, LocalDateTime.now(businessClock))
+                .eq(Activity::getId, activityId)
+                .eq(Activity::getAuditStatus, ActivityAuditStatus.PENDING.code()));
+        if (updated == 0) {
+            throw BusinessException.badRequest("活动已经被其他管理员处理");
+        }
+
+        ActivityAudit audit = new ActivityAudit();
+        audit.setActivityId(activityId);
+        audit.setAuditorId(adminId);
+        audit.setDecision(request.decision().code());
+        audit.setReason(request.reason() == null ? null : request.reason().trim());
+        auditMapper.insert(audit);
+    }
+
+    @Override
+    public PageResult<ActivityVO> listPublished(PageQuery page, String phase) {
+        LocalDateTime now = LocalDateTime.now(businessClock);
+        var query = Wrappers.<Activity>lambdaQuery()
+                .eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code());
+        filterPhase(query, phase, now);
+        query.orderByAsc(Activity::getStartAt).orderByAsc(Activity::getId);
+        return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), now);
+    }
+
+    @Override
+    public PageResult<ActivityVO> listForLeader(long leaderId, PageQuery page, String phase) {
+        LocalDateTime now = LocalDateTime.now(businessClock);
+        var query = Wrappers.<Activity>lambdaQuery()
+                .apply("exists (select 1 from club_info c where c.id = activity_info.club_id"
+                        + " and c.leader_user_id = {0} and c.status = {1})", leaderId, ClubStatus.ACTIVE.code());
+        filterPhase(query, phase, now);
+        query.orderByDesc(Activity::getCreatedAt).orderByDesc(Activity::getId);
+        return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), now);
+    }
+
+    @Override
+    public PageResult<ActivityVO> listPending(PageQuery page) {
+        var query = Wrappers.<Activity>lambdaQuery()
+                .eq(Activity::getAuditStatus, ActivityAuditStatus.PENDING.code())
+                .orderByAsc(Activity::getCreatedAt).orderByAsc(Activity::getId);
+        return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), LocalDateTime.now(businessClock));
+    }
+
+    @Override
+    public ActivityVO detailPublished(long activityId) {
+        Activity activity = requireActivity(activityId);
+        if (!ActivityAuditStatus.APPROVED.code().equals(activity.getAuditStatus())) {
+            throw BusinessException.notFound("活动不存在或尚未发布");
+        }
+        return toResponse(activity, clubMapper.selectById(activity.getClubId()), LocalDateTime.now(businessClock));
+    }
+
+    @Override
+    public ActivityVO detailForLeader(long activityId, long leaderId) {
+        Activity activity = requireActivity(activityId);
+        clubService.requireLeader(activity.getClubId(), leaderId);
+        return toResponse(activity, clubMapper.selectById(activity.getClubId()), LocalDateTime.now(businessClock));
+    }
+
+    private PageResult<ActivityVO> toResponses(PageResult<Activity> page, LocalDateTime now) {
+        if (page.records().isEmpty()) return new PageResult<>(List.of(), page.total(), page.page(), page.size());
+        var clubIds = page.records().stream().map(Activity::getClubId).distinct().toList();
+        Map<Long, Club> clubs = clubMapper.selectByIds(clubIds).stream()
+                .collect(Collectors.toMap(Club::getId, Function.identity()));
+        return page.map(activity -> toResponse(activity, clubs.get(activity.getClubId()), now));
+    }
+
+    /** 阶段过滤必须发生在分页前，并与展示阶段的时间边界保持一致。 */
+    private void filterPhase(LambdaQueryWrapper<Activity> query, String phase, LocalDateTime now) {
+        switch (phase) {
+            case "ALL" -> { }
+            case "ACTIVE" -> query.ge(Activity::getEndAt, now);
+            case "NOT_OPEN" -> query.eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code())
+                    .gt(Activity::getSignupStartAt, now);
+            case "REGISTRATION_OPEN" -> query.eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code())
+                    .le(Activity::getSignupStartAt, now).ge(Activity::getSignupEndAt, now);
+            case "WAITING_START" -> query.eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code())
+                    .lt(Activity::getSignupEndAt, now).gt(Activity::getStartAt, now);
+            case "IN_PROGRESS" -> query.eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code())
+                    .le(Activity::getStartAt, now).ge(Activity::getEndAt, now);
+            case "FINISHED" -> query.eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code())
+                    .lt(Activity::getEndAt, now);
+            default -> throw BusinessException.badRequest("活动阶段不正确");
+        }
+    }
+
+    @Override
+    public Activity requireActivity(long activityId) {
+        Activity activity = activityMapper.selectById(activityId);
+        if (activity == null) {
+            throw BusinessException.notFound("活动不存在");
+        }
+        return activity;
+    }
+
+    private void validateTimeOrder(ActivityAddDTO request) {
+        boolean valid = request.signupStartAt().isBefore(request.signupEndAt())
+                && request.signupEndAt().isBefore(request.startAt())
+                && request.startAt().isBefore(request.endAt());
+        if (!valid) {
+            throw BusinessException.badRequest("活动时间顺序不正确");
+        }
+    }
+
+    private ActivityVO toResponse(Activity activity, Club club, LocalDateTime now) {
+        return new ActivityVO(
+                activity.getId(), activity.getClubId(), club.getClubName(),
+                activity.getTitle(), activity.getDescription(), activity.getLocation(), activity.getCapacity(),
+                activity.getSignupStartAt(), activity.getSignupEndAt(), activity.getStartAt(), activity.getEndAt(),
+                activity.getAuditStatus(), calculatePhase(activity, now), activity.getRejectReason());
+    }
+
+    private String calculatePhase(Activity activity, LocalDateTime now) {
+        if (!ActivityAuditStatus.APPROVED.code().equals(activity.getAuditStatus())) {
+            return activity.getAuditStatus();
+        }
+        if (now.isBefore(activity.getSignupStartAt())) {
+            return ActivityPhase.NOT_OPEN.code();
+        }
+        if (!now.isAfter(activity.getSignupEndAt())) {
+            return ActivityPhase.REGISTRATION_OPEN.code();
+        }
+        if (now.isBefore(activity.getStartAt())) {
+            return ActivityPhase.WAITING_START.code();
+        }
+        if (!now.isAfter(activity.getEndAt())) {
+            return ActivityPhase.IN_PROGRESS.code();
+        }
+        return ActivityPhase.FINISHED.code();
+    }
+}
