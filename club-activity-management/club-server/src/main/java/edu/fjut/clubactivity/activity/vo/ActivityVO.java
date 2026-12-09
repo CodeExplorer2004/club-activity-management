@@ -34,5 +34,6 @@ public record ActivityVO(
         @Schema(description = "审核驳回理由")
         String rejectReason,
         @Schema(description = "活动取消原因") String cancelReason,
-        @Schema(description = "活动取消时间") LocalDateTime cancelledAt) {
+        @Schema(description = "活动取消时间") LocalDateTime cancelledAt,
+        @Schema(description = "业务时间和状态允许取消，实际操作仍须负责人角色及归属") boolean canCancel) {
 }

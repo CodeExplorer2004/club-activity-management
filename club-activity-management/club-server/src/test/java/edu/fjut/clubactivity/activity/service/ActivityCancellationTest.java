@@ -47,7 +47,11 @@ class ActivityCancellationTest extends ActivityFlowTestSupport {
         long second = registrations.register(activity, otherStudentId);
         registrations.cancel(second, otherStudentId);
         var earlierCancellation = registrationMapper.selectById(second).getCancelledAt();
+        mvc.perform(get("/api/leader/activities").header("satoken", token(leaderId)))
+                .andExpect(jsonPath("$.data.records[0].canCancel").value(true));
         cancel(activity, leaderId, "  场地维修  ", 200);
+        mvc.perform(get("/api/leader/activities").header("satoken", token(leaderId)))
+                .andExpect(jsonPath("$.data.records[0].canCancel").value(false));
         assertThat(activityService.detailForLeader(activity, leaderId)).extracting("auditStatus", "phase")
                 .containsExactly("CANCELLED", "CANCELLED");
         assertThat(registrationMapper.selectById(first).getStatus()).isEqualTo("CANCELLED");
@@ -83,6 +87,9 @@ class ActivityCancellationTest extends ActivityFlowTestSupport {
         long started = openActivity(1);
         LocalDateTime start = activityMapper.selectById(started).getStartAt();
         org.mockito.Mockito.doReturn(start.atZone(clock.getZone()).toInstant()).when(clock).instant();
+        mvc.perform(get("/api/leader/activities").header("satoken", token(leaderId)))
+                .andExpect(jsonPath("$.data.records[0].id").value(started))
+                .andExpect(jsonPath("$.data.records[0].canCancel").value(false));
         cancel(started, leaderId, "到开始端点", 400);
         assertThat(activityService.requireActivity(started).getAuditStatus()).isEqualTo("APPROVED");
     }

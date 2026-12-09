@@ -1,4 +1,5 @@
-import { createRenderer, nextTick, ssrContextKey } from 'vue'
+import { createRenderer, createSSRApp, h, provide, inject, computed, nextTick, ssrContextKey } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AdminClub from './club/AdminClubView.vue'
@@ -120,6 +121,31 @@ it('cancels an activity with a required reason and refreshes its cancelled state
   await page.cancelActivity({ id: 9 })
   expect(writes).toEqual([{ url: '/leader/activities/9/cancel', data: { reason: '场地维修' } }])
   expect(page.activities[0].auditStatus).toBe('CANCELLED')
+})
+
+it('uses server cancellation eligibility instead of the browser interpretation of activity dates', async () => {
+  http.defaults.adapter = async (config) => response(config, { records: [], total: 0 })
+  const page = mount(LeaderActivity)
+  await settle()
+  async function render(row) {
+    page.activities = [row]
+    const preview = createSSRApp({ ...LeaderActivity, setup: () => page })
+    preview.component('el-card', { setup: (_, { slots }) => () => h('div', slots.default?.()) })
+    preview.component('el-button', { setup: (_, { slots }) => () => h('button', slots.default?.()) })
+    preview.component('el-dialog', { setup: () => () => null })
+    preview.component('el-table', { props: ['data'], setup(props, { slots }) {
+      provide('rows', computed(() => props.data))
+      return () => h('div', slots.default?.())
+    } })
+    preview.component('el-table-column', { props: ['prop'], setup(props, { slots }) {
+      const rows = inject('rows')
+      return () => h('div', rows.value.map((item) => h('span', slots.default ? slots.default({ row: item }) : String(item[props.prop] ?? ''))))
+    } })
+    preview.config.warnHandler = () => {}
+    return renderToString(preview)
+  }
+  expect(await render({ id: 9, auditStatus: 'APPROVED', phase: 'WAITING_START', canCancel: true, startAt: '2000-01-01T00:00:00' })).toContain('取消活动')
+  expect(await render({ id: 9, auditStatus: 'APPROVED', phase: 'IN_PROGRESS', canCancel: false, startAt: '2100-01-01T00:00:00' })).not.toContain('取消活动')
 })
 
 it('activity phase changes reset server paging and display server-filtered records', async () => {

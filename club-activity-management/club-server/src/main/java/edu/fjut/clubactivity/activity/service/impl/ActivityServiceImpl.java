@@ -298,11 +298,13 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     private ActivityVO toResponse(Activity activity, Club club, LocalDateTime now) {
+        boolean canCancel = (ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())
+                || ActivityAuditStatus.APPROVED.code().equals(activity.getAuditStatus())) && now.isBefore(activity.getStartAt());
         return new ActivityVO(
                 activity.getId(), activity.getClubId(), club.getClubName(),
                 activity.getTitle(), activity.getDescription(), activity.getLocation(), activity.getCapacity(),
                 activity.getSignupStartAt(), activity.getSignupEndAt(), activity.getStartAt(), activity.getEndAt(),
-                activity.getAuditStatus(), calculatePhase(activity, now), activity.getRejectReason(), activity.getCancelReason(), activity.getCancelledAt());
+                activity.getAuditStatus(), calculatePhase(activity, now), activity.getRejectReason(), activity.getCancelReason(), activity.getCancelledAt(), canCancel);
     }
 
     private String calculatePhase(Activity activity, LocalDateTime now) {

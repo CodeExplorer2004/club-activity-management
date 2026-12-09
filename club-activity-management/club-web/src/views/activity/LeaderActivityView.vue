@@ -150,7 +150,7 @@ onMounted(load)
             @click="submit(scope.row)"
           >提交审核</el-button>
           <el-button v-if="scope.row.auditStatus === ActivityAuditStatus.PENDING" :disabled="submitting" type="warning" link @click="withdraw(scope.row)">撤回审核</el-button>
-          <el-button v-if="[ActivityAuditStatus.PENDING, ActivityAuditStatus.APPROVED].includes(scope.row.auditStatus) && new Date(scope.row.startAt).getTime() > Date.now()" :disabled="submitting" type="danger" link @click="cancelActivity(scope.row)">取消活动</el-button>
+          <el-button v-if="scope.row.canCancel" :disabled="submitting" type="danger" link @click="cancelActivity(scope.row)">取消活动</el-button>
         </template>
       </el-table-column>
     </el-table>
