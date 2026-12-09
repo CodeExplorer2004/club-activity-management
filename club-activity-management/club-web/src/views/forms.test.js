@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { ElMessage } from 'element-plus'
 import AdminClub from './club/AdminClubView.vue'
 import ActivityList from './activity/ActivityListView.vue'
+import LeaderActivity from './activity/LeaderActivityView.vue'
 import { http } from '../utils/http'
 
 const originalAdapter = http.defaults.adapter
@@ -90,6 +91,20 @@ it('club form validates before sending and blocks duplicate creation while the s
   await first
   expect(page.submitting).toBe(false)
   expect(page.dialogVisible).toBe(false)
+})
+
+it('withdraws an activity and refreshes its draft state', async () => {
+  const writes = []
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'post') writes.push(config.url)
+    return response(config, { records: [{ id: 9, auditStatus: 'DRAFT' }], total: 1 })
+  }
+  vi.spyOn(ElMessage, 'success').mockImplementation(() => {})
+  const page = mount(LeaderActivity)
+  await settle()
+  await page.withdraw({ id: 9 })
+  expect(writes).toEqual(['/leader/activities/9/withdraw'])
+  expect(page.activities[0].auditStatus).toBe('DRAFT')
 })
 
 it('activity phase changes reset server paging and display server-filtered records', async () => {

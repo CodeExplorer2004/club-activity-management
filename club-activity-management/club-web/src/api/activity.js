@@ -6,6 +6,7 @@ export const activityApi = {
   create: (payload) => http.post('/leader/activities', payload),
   update: (id, payload) => http.put(`/leader/activities/${id}`, payload),
   submit: (id) => http.post(`/leader/activities/${id}/submit`),
+  withdraw: (id) => http.post(`/leader/activities/${id}/withdraw`),
   pending: (params) => http.get('/admin/activities/pending', { params }),
   decide: (id, decision, reason) => http.patch(`/admin/activities/${id}/decision`, { decision, reason }),
   register: (id) => http.post(`/activities/${id}/registrations`),

@@ -131,6 +131,18 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Transactional
     @Override
+    public void withdraw(long activityId, long leaderId) {
+        Activity activity = requireActivity(activityId);
+        clubService.requireLeader(activity.getClubId(), leaderId);
+        int updated = activityMapper.update(null, Wrappers.<Activity>lambdaUpdate().eq(Activity::getId, activityId)
+                .eq(Activity::getAuditStatus, ActivityAuditStatus.PENDING.code())
+                .set(Activity::getAuditStatus, ActivityAuditStatus.DRAFT.code())
+                .set(Activity::getUpdatedAt, LocalDateTime.now(businessClock)));
+        if (updated == 0) throw BusinessException.badRequest("只有待审核活动可以撤回，请刷新状态");
+    }
+
+    @Transactional
+    @Override
     public void decide(long activityId, long adminId, ActivityAuditDTO request) {
         if (!userRoleService.hasRole(adminId, RoleCode.ADMIN)) {
             throw BusinessException.forbidden("只有管理员可以审核活动");

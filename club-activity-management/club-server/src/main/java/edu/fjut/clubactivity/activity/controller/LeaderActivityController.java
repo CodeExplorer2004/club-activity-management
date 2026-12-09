@@ -59,6 +59,14 @@ public class LeaderActivityController {
         return Result.success();
     }
 
+    @PostMapping("/{id}/withdraw")
+    @Operation(summary = "撤回本人负责活动的待审核申请，恢复草稿")
+    public Result<Void> withdraw(@PathVariable @jakarta.validation.constraints.Positive long id) {
+        StpUtil.checkRole(RoleCode.LEADER.code());
+        activityService.withdraw(id, StpUtil.getLoginIdAsLong());
+        return Result.success();
+    }
+
     @PostMapping("/{id}/submit")
     @Operation(summary = "提交活动审核")
     public Result<Void> submit(@Parameter(description = "活动 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long id) {

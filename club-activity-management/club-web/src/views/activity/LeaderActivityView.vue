@@ -87,6 +87,14 @@ async function submit(row) {
   })
 }
 
+async function withdraw(row) {
+  return run(async () => {
+    await activityApi.withdraw(row.id)
+    ElMessage.success('已撤回为草稿，可修改后重新提交')
+    await load()
+  })
+}
+
 onMounted(load)
 </script>
 
@@ -125,6 +133,7 @@ onMounted(load)
             link
             @click="submit(scope.row)"
           >提交审核</el-button>
+          <el-button v-if="scope.row.auditStatus === ActivityAuditStatus.PENDING" :disabled="submitting" type="warning" link @click="withdraw(scope.row)">撤回审核</el-button>
         </template>
       </el-table-column>
     </el-table>
