@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS activity_info (
     end_at DATETIME NOT NULL,
     audit_status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
     reject_reason VARCHAR(500),
+    cancel_reason VARCHAR(500),
+    cancelled_at DATETIME,
     created_by BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

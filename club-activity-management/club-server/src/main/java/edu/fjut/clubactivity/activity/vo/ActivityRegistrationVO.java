@@ -24,5 +24,8 @@ public record ActivityRegistrationVO(
         @Schema(description = "活动结束时间", example = "2026-12-10T14:00:00")
         LocalDateTime activityEndAt,
         @Schema(description = "当前是否可以评价")
-        boolean canReview) {
+        boolean canReview,
+        @Schema(description = "活动审核或取消状态") String activityAuditStatus,
+        @Schema(description = "活动取消原因") String activityCancelReason,
+        @Schema(description = "活动取消时间") LocalDateTime activityCancelledAt) {
 }

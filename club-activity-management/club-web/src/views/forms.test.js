@@ -1,6 +1,6 @@
 import { createRenderer, nextTick, ssrContextKey } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import AdminClub from './club/AdminClubView.vue'
 import ActivityList from './activity/ActivityListView.vue'
 import LeaderActivity from './activity/LeaderActivityView.vue'
@@ -105,6 +105,21 @@ it('withdraws an activity and refreshes its draft state', async () => {
   await page.withdraw({ id: 9 })
   expect(writes).toEqual(['/leader/activities/9/withdraw'])
   expect(page.activities[0].auditStatus).toBe('DRAFT')
+})
+
+it('cancels an activity with a required reason and refreshes its cancelled state', async () => {
+  const writes = []
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'post') writes.push({ url: config.url, data: JSON.parse(config.data) })
+    return response(config, { records: [{ id: 9, auditStatus: 'CANCELLED', cancelReason: '场地维修' }], total: 1 })
+  }
+  vi.spyOn(ElMessageBox, 'prompt').mockResolvedValue({ value: '场地维修' })
+  vi.spyOn(ElMessage, 'success').mockImplementation(() => {})
+  const page = mount(LeaderActivity)
+  await settle()
+  await page.cancelActivity({ id: 9 })
+  expect(writes).toEqual([{ url: '/leader/activities/9/cancel', data: { reason: '场地维修' } }])
+  expect(page.activities[0].auditStatus).toBe('CANCELLED')
 })
 
 it('activity phase changes reset server paging and display server-filtered records', async () => {

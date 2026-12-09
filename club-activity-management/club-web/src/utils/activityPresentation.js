@@ -13,6 +13,7 @@ const ACTIVITY_AUDIT_STATUS_LABELS = Object.freeze({
   PENDING: '待审核',
   REJECTED: '已驳回',
   APPROVED: '已通过',
+  CANCELLED: '已取消',
 })
 
 const REGISTRATION_STATUS_LABELS = Object.freeze({
@@ -43,7 +44,7 @@ export function registrationStatusLabel(value) {
 
 export function filterActivitiesByPhase(activities, filter) {
   if (filter === 'ALL') return activities
-  if (filter === 'ACTIVE') return activities.filter((activity) => activity.phase !== ActivityPhase.FINISHED)
+  if (filter === 'ACTIVE') return activities.filter((activity) => activity.phase !== ActivityPhase.FINISHED && activity.phase !== 'CANCELLED')
   return activities.filter((activity) => activity.phase === filter)
 }
 

@@ -32,5 +32,7 @@ public record ActivityVO(
         @Schema(description = "活动阶段：未通过审核时为 DRAFT/PENDING/REJECTED；通过审核后为 NOT_OPEN 未开放报名，REGISTRATION_OPEN 报名中，WAITING_START 待开始，IN_PROGRESS 进行中，FINISHED 已结束")
         String phase,
         @Schema(description = "审核驳回理由")
-        String rejectReason) {
+        String rejectReason,
+        @Schema(description = "活动取消原因") String cancelReason,
+        @Schema(description = "活动取消时间") LocalDateTime cancelledAt) {
 }

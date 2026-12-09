@@ -7,7 +7,7 @@ public enum ActivityAuditStatus {
     DRAFT("DRAFT"),
     PENDING("PENDING"),
     APPROVED("APPROVED"),
-    REJECTED("REJECTED");
+    REJECTED("REJECTED"), CANCELLED("CANCELLED");
 
     private final String code;
 
