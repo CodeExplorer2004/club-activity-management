@@ -9,5 +9,7 @@ import org.apache.ibatis.annotations.Select;
 public interface UserMapper extends BaseMapper<User> {
     @Select("select * from sys_user where id = #{id} for update")
     User selectForUpdate(long id);
+    @Select("select * from sys_user where student_no = #{studentNo} for update")
+    User selectByStudentNoForUpdate(String studentNo);
 }
 

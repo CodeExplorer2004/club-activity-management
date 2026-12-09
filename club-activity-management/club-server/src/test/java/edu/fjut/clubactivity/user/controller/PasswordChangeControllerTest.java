@@ -30,6 +30,8 @@ class PasswordChangeControllerTest {
     @Autowired private AuthService auth;
     @Autowired private UserMapper users;
     @Autowired private UserRoleMapper roles;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    private org.springframework.security.crypto.password.PasswordEncoder encoder;
     private long userId;
     private String firstToken;
 
@@ -74,6 +76,36 @@ class PasswordChangeControllerTest {
                 .andExpect(status().isUnauthorized());
         login("Password123");
     }
+    @Test
+    void loginAlreadyCheckingTheOldPasswordCannotSurvivePasswordChange() throws Exception {
+        var checked = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            boolean matches = (boolean) invocation.callRealMethod();
+            if (Thread.currentThread().getName().equals("race-old-password") && matches) {
+                checked.countDown();
+                if (!release.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("release timeout");
+            }
+            return matches;
+        }).when(encoder).matches(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var oldLogin = pool.submit(() -> { Thread.currentThread().setName("race-old-password"); return login("Password123"); });
+            org.assertj.core.api.Assertions.assertThat(checked.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var change = pool.submit(() -> {
+                mvc.perform(put("/api/me/password").header("satoken", firstToken).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("oldPassword", "Password123", "newPassword", "Changed123"))))
+                        .andExpect(status().isOk());
+                return true;
+            });
+            try { change.get(1, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (java.util.concurrent.TimeoutException waitingForLoginLock) { /* 改密等待持锁登录完成。 */ }
+            finally { release.countDown(); }
+            String oldToken = oldLogin.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            change.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            mvc.perform(get("/api/auth/me").header("satoken", oldToken)).andExpect(status().isUnauthorized());
+        } finally { release.countDown(); }
+    }
+
     private String login(String password) throws Exception {
         String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("studentNo", "2026120920", "password", password))))
