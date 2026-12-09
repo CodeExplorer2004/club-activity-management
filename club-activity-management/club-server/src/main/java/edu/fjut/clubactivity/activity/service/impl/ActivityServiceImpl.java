@@ -158,8 +158,12 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void withdraw(long activityId, long leaderId) {
-        Activity activity = requireActivity(activityId);
+        Activity activity = activityMapper.selectForUpdate(activityId);
+        if (activity == null) throw BusinessException.notFound("活动不存在");
         clubService.requireLeader(activity.getClubId(), leaderId);
+        if (!ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())) {
+            throw BusinessException.badRequest("只有待审核活动可以撤回，请刷新状态");
+        }
         int updated = activityMapper.update(null, Wrappers.<Activity>lambdaUpdate().eq(Activity::getId, activityId)
                 .eq(Activity::getAuditStatus, ActivityAuditStatus.PENDING.code())
                 .set(Activity::getAuditStatus, ActivityAuditStatus.DRAFT.code())

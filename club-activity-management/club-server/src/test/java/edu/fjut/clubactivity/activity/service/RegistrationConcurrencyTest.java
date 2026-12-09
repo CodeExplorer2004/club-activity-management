@@ -119,7 +119,10 @@ class RegistrationConcurrencyTest extends ActivityFlowTestSupport {
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             var resubmit = pool.submit(() -> {
                 try { activityService.withdraw(activity, leaderId); }
-                catch (BusinessException noLongerPending) { return false; }
+                catch (BusinessException noLongerPending) {
+                    assertThat(noLongerPending.getMessage()).isEqualTo("只有待审核活动可以撤回，请刷新状态");
+                    return false;
+                }
                 activityService.update(activity, leaderId, new edu.fjut.clubactivity.activity.dto.ActivityAddDTO(
                         clubId, "修改后的新提交", original.getDescription(), original.getLocation(), original.getCapacity(),
                         original.getSignupStartAt(), original.getSignupEndAt(), original.getStartAt(), original.getEndAt()));
@@ -132,6 +135,51 @@ class RegistrationConcurrencyTest extends ActivityFlowTestSupport {
             audit.get(10, TimeUnit.SECONDS);
             boolean resubmitted = resubmit.get(10, TimeUnit.SECONDS);
             assertThat(activityService.requireActivity(activity).getAuditStatus()).isEqualTo(resubmitted ? "PENDING" : "APPROVED");
+        } finally { release.countDown(); }
+    }
+
+    @Test
+    void anOldWithdrawalCannotWithdrawContentRejectedEditedAndSubmittedAgainDuringItsRequest() throws Exception {
+        long activity = openActivity(2);
+        jdbc.update("update activity_info set audit_status='PENDING' where id=?", activity);
+        var original = activityService.requireActivity(activity);
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var realActivities = sqlSessions.getMapper(edu.fjut.clubactivity.activity.mapper.ActivityMapper.class);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            if (Thread.currentThread().getName().equals("race-activity-withdraw")) {
+                ready.countDown();
+                if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("release timeout");
+            }
+            return realActivities.update(invocation.getArgument(0), invocation.getArgument(1));
+        }).when(spyActivities).update(org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.any(com.baomidou.mybatisplus.core.conditions.Wrapper.class));
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var withdrawal = pool.submit(() -> {
+                Thread.currentThread().setName("race-activity-withdraw");
+                activityService.withdraw(activity, leaderId);
+                return true;
+            });
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            var resubmit = pool.submit(() -> {
+                try {
+                    activityService.decide(activity, adminId, new edu.fjut.clubactivity.activity.dto.ActivityAuditDTO(
+                            edu.fjut.clubactivity.common.enums.AuditDecision.REJECT, "修改后再提交"));
+                } catch (BusinessException noLongerPending) {
+                    assertThat(noLongerPending.getMessage()).isEqualTo("只有待审核活动可以审批");
+                    return false;
+                }
+                activityService.update(activity, leaderId, new edu.fjut.clubactivity.activity.dto.ActivityAddDTO(
+                        clubId, "撤回请求期间的新内容", original.getDescription(), original.getLocation(), original.getCapacity(),
+                        original.getSignupStartAt(), original.getSignupEndAt(), original.getStartAt(), original.getEndAt()));
+                activityService.submit(activity, leaderId);
+                return true;
+            });
+            try { resubmit.get(1, TimeUnit.SECONDS); }
+            catch (java.util.concurrent.TimeoutException waitingForWithdrawalLock) { /* 撤回持锁时审批必须等待。 */ }
+            finally { release.countDown(); }
+            withdrawal.get(10, TimeUnit.SECONDS);
+            boolean resubmitted = resubmit.get(10, TimeUnit.SECONDS);
+            assertThat(activityService.requireActivity(activity).getAuditStatus()).isEqualTo(resubmitted ? "PENDING" : "DRAFT");
         } finally { release.countDown(); }
     }
 
