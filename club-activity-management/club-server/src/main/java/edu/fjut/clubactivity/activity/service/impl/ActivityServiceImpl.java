@@ -173,7 +173,8 @@ public class ActivityServiceImpl implements ActivityService {
         if (!userRoleService.hasRole(adminId, RoleCode.ADMIN)) {
             throw BusinessException.forbidden("只有管理员可以审核活动");
         }
-        Activity activity = requireActivity(activityId);
+        Activity activity = activityMapper.selectForUpdate(activityId);
+        if (activity == null) throw BusinessException.notFound("活动不存在");
         if (!ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有待审核活动可以审批");
         }
