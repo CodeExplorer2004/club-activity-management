@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -132,6 +133,31 @@ class ClubMembershipControllerTest {
         mvc.perform(get("/api/leader/clubs/0/members").header("satoken", token)).andExpect(status().isBadRequest());
         clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, firstClub).set(Club::getStatus, "INACTIVE"));
         mvc.perform(get(path).header("satoken", token)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void memberCanLeaveAndReapplyButLeaderMustTransferFirst() throws Exception {
+        long application = applications.apply(firstClub, studentId, "加入");
+        applications.decide(application, leaderId, new JoinApplicationAuditDTO(AuditDecision.APPROVE, null));
+        String token = token("2026120902", "Password123");
+        String path = "/api/me/clubs/" + firstClub + "/membership";
+        mvc.perform(delete(path).header("satoken", token)).andExpect(status().isOk());
+        mvc.perform(get("/api/me/clubs").header("satoken", token)).andExpect(jsonPath("$.data.total").value(0));
+        mvc.perform(delete(path).header("satoken", token)).andExpect(status().isBadRequest());
+        application = applications.apply(firstClub, studentId, "重新加入");
+        applications.decide(application, leaderId, new JoinApplicationAuditDTO(AuditDecision.APPROVE, null));
+        mvc.perform(get("/api/me/clubs").header("satoken", token)).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[0].memberRole").value("MEMBER"));
+        mvc.perform(delete(path).header("satoken", token("2026120901", "Password123"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void leavingRequiresStudentAndCannotRemoveAnotherUsersMembership() throws Exception {
+        String path = "/api/me/clubs/" + firstClub + "/membership";
+        mvc.perform(delete(path)).andExpect(status().isUnauthorized());
+        mvc.perform(delete(path).header("satoken", token("admin", "admin123"))).andExpect(status().isForbidden());
+        mvc.perform(delete(path).header("satoken", token("2026120902", "Password123")).param("userId", String.valueOf(leaderId)))
+                .andExpect(status().isBadRequest());
     }
 
     private String token(String studentNo, String password) throws Exception {

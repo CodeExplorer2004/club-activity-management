@@ -95,7 +95,11 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         if (application == null) {
             throw BusinessException.notFound("入社申请不存在");
         }
-        clubService.requireLeader(application.getClubId(), leaderId);
+        Club currentClub = clubMapper.selectForUpdate(application.getClubId());
+        if (currentClub == null || !ClubStatus.ACTIVE.code().equals(currentClub.getStatus())) {
+            throw BusinessException.notFound("社团不存在或已停用");
+        }
+        if (currentClub.getLeaderUserId() != leaderId) throw BusinessException.forbidden("只能管理自己负责的社团");
         if (!JoinApplicationStatus.PENDING.code().equals(application.getStatus())) {
             throw BusinessException.badRequest("该申请已经处理");
         }
@@ -143,7 +147,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
     private void activateMembership(long clubId, long userId) {
         ClubMember member = memberMapper.selectOne(Wrappers.<ClubMember>lambdaQuery()
                 .eq(ClubMember::getClubId, clubId)
-                .eq(ClubMember::getUserId, userId));
+                .eq(ClubMember::getUserId, userId).last("for update"));
         if (member == null) {
             member = new ClubMember();
             member.setClubId(clubId);

@@ -12,12 +12,14 @@ import edu.fjut.clubactivity.club.vo.ClubMemberVO;
 import edu.fjut.clubactivity.club.vo.MyClubVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
+import edu.fjut.clubactivity.common.BusinessException;
 import edu.fjut.clubactivity.user.entity.User;
 import edu.fjut.clubactivity.user.mapper.UserMapper;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ClubMembershipServiceImpl implements ClubMembershipService {
@@ -31,6 +33,18 @@ public class ClubMembershipServiceImpl implements ClubMembershipService {
         this.clubs = clubs;
         this.users = users;
         this.clubService = clubService;
+    }
+
+    @Override
+    @Transactional
+    public void leave(long clubId, long userId) {
+        Club club = clubs.selectForUpdate(clubId);
+        if (club == null || !ClubStatus.ACTIVE.code().equals(club.getStatus())) throw BusinessException.notFound("社团不存在或已停用");
+        if (club.getLeaderUserId() == userId) throw BusinessException.badRequest("负责人请先由管理员交接后再退出");
+        int updated = members.update(null, Wrappers.<ClubMember>lambdaUpdate().eq(ClubMember::getClubId, clubId)
+                .eq(ClubMember::getUserId, userId).eq(ClubMember::getStatus, MemberStatus.ACTIVE.code())
+                .set(ClubMember::getStatus, MemberStatus.LEFT.code()));
+        if (updated == 0) throw BusinessException.badRequest("当前不是该社团的有效成员");
     }
 
     @Override
