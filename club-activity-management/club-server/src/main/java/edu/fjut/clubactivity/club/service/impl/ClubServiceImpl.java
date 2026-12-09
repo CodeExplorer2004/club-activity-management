@@ -5,6 +5,9 @@ import edu.fjut.clubactivity.club.dto.ClubAddDTO;
 import edu.fjut.clubactivity.club.dto.ClubUpdateDTO;
 import edu.fjut.clubactivity.club.entity.Club;
 import edu.fjut.clubactivity.club.entity.ClubMember;
+import edu.fjut.clubactivity.club.entity.JoinApplication;
+import edu.fjut.clubactivity.club.enums.JoinApplicationStatus;
+import edu.fjut.clubactivity.club.mapper.JoinApplicationMapper;
 import edu.fjut.clubactivity.club.enums.ClubStatus;
 import edu.fjut.clubactivity.club.enums.MemberRole;
 import edu.fjut.clubactivity.club.enums.MemberStatus;
@@ -39,16 +42,18 @@ public class ClubServiceImpl implements ClubService {
     private final UserMapper userMapper;
     private final UserRoleService userRoleService;
     private final Clock clock;
+    private final JoinApplicationMapper applications;
 
     public ClubServiceImpl(ClubMapper clubMapper,
                        ClubMemberMapper clubMemberMapper,
                        UserMapper userMapper,
-                       UserRoleService userRoleService, Clock clock) {
+                       UserRoleService userRoleService, Clock clock, JoinApplicationMapper applications) {
         this.clubMapper = clubMapper;
         this.clubMemberMapper = clubMemberMapper;
         this.userMapper = userMapper;
         this.userRoleService = userRoleService;
         this.clock = clock;
+        this.applications = applications;
     }
 
     @Transactional
@@ -97,7 +102,7 @@ public class ClubServiceImpl implements ClubService {
 
     @Override
     @Transactional
-    public void transferLeader(long clubId, long nextLeaderId) {
+    public void transferLeader(long clubId, long nextLeaderId, long adminId) {
         Club club = clubMapper.selectForUpdate(clubId);
         if (club == null || !ClubStatus.ACTIVE.code().equals(club.getStatus())) throw BusinessException.notFound("社团不存在或已停用");
         long previousId = club.getLeaderUserId();
@@ -125,6 +130,11 @@ public class ClubServiceImpl implements ClubService {
         if (nextMember.getId() == null) clubMemberMapper.insert(nextMember);
         else clubMemberMapper.updateById(nextMember);
         userRoleService.grantIfAbsent(nextLeaderId, RoleCode.LEADER);
+        applications.update(null, Wrappers.<JoinApplication>lambdaUpdate().eq(JoinApplication::getClubId, clubId)
+                .eq(JoinApplication::getUserId, nextLeaderId).eq(JoinApplication::getStatus, JoinApplicationStatus.PENDING.code())
+                .set(JoinApplication::getStatus, JoinApplicationStatus.APPROVED.code())
+                .set(JoinApplication::getReviewReason, "管理员交接负责人时通过入社申请")
+                .set(JoinApplication::getReviewedBy, adminId).set(JoinApplication::getReviewedAt, LocalDateTime.now(clock)));
         if (clubMapper.selectCount(Wrappers.<Club>lambdaQuery().eq(Club::getLeaderUserId, previousId)) == 0) {
             userRoleService.revoke(previousId, RoleCode.LEADER);
         }

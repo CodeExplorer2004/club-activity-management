@@ -51,7 +51,7 @@ public class AdminClubController {
     @Operation(summary = "交接负责人并使原负责人退出该社团")
     public Result<Void> transferLeader(@PathVariable @Positive long clubId, @Valid @RequestBody LeaderTransferDTO request) {
         StpUtil.checkRole(RoleCode.ADMIN.code());
-        clubService.transferLeader(clubId, request.leaderUserId());
+        clubService.transferLeader(clubId, request.leaderUserId(), StpUtil.getLoginIdAsLong());
         return Result.success();
     }
 

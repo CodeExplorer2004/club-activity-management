@@ -178,6 +178,34 @@ class ClubControllerTest {
         mockMvc.perform(get("/api/clubs/" + club)).andExpect(jsonPath("$.data.leaderUserId").value(leader));
     }
 
+    @Test
+    void incomingLeadersPendingApplicationIsProcessedSoLaterExitRequiresANewApplication() throws Exception {
+        long firstLeader = registerAndGetUserId("2026120945", "首任负责人");
+        long secondLeader = registerAndGetUserId("2026120946", "接任申请人");
+        long thirdLeader = registerAndGetUserId("2026120947", "第三任负责人");
+        String admin = loginAndGetToken("admin", "admin123");
+        long club = createClub(admin, "交接申请衔接社团", firstLeader);
+        String applicant = loginAndGetToken("2026120946", "Password123");
+        String body = mockMvc.perform(post("/api/clubs/" + club + "/join-applications").header("satoken", applicant)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"希望加入\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long original = objectMapper.readTree(body).path("data").path("applicationId").asLong();
+        mockMvc.perform(patch("/api/admin/clubs/" + club + "/leader").header("satoken", admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"leaderUserId\":" + secondLeader + "}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/me/join-applications").header("satoken", applicant))
+                .andExpect(jsonPath("$.data.records[0].status").value("APPROVED"));
+        mockMvc.perform(patch("/api/admin/clubs/" + club + "/leader").header("satoken", admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"leaderUserId\":" + thirdLeader + "}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/api/leader/join-applications/" + original).header("satoken", loginAndGetToken("2026120947", "Password123"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"decision\":\"APPROVE\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/clubs/" + club + "/join-applications").header("satoken", applicant)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"重新申请\"}"))
+                .andExpect(status().isOk());
+    }
+
     private long createClub(String token, String name, long leader) throws Exception {
         String body = mockMvc.perform(post("/api/admin/clubs").header("satoken", token).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateClubPayload(name, "简介", leader))))
