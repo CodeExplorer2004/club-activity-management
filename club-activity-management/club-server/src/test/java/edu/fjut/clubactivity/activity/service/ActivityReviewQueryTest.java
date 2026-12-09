@@ -50,6 +50,44 @@ class ActivityReviewQueryTest extends ActivityFlowTestSupport {
         mvc.perform(get("/api/me/reviews").header("satoken", token).param("size", "101")).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void feedbackAggregatesSelectedActivityAcrossPagesWithoutStudentIdentity() throws Exception {
+        long first = finishedWithReviews(4, "读书收获");
+        long second = finishedWithReviews(5, "摄影收获");
+        String token = token(leaderId);
+        String path = "/api/leader/activities/" + first + "/reviews";
+        mvc.perform(get(path).header("satoken", token).param("size", "1").param("userId", String.valueOf(studentId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.averageScore").value(3.0))
+                .andExpect(jsonPath("$.data.records.length()").value(1))
+                .andExpect(jsonPath("$.data.records[0].userId").doesNotExist())
+                .andExpect(jsonPath("$.data.records[0].studentNo").doesNotExist())
+                .andExpect(jsonPath("$.data.records[0].realName").doesNotExist());
+        mvc.perform(get(path).header("satoken", token).param("page", "99"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.records").isEmpty())
+                .andExpect(jsonPath("$.data.total").value(2)).andExpect(jsonPath("$.data.averageScore").value(3.0));
+        mvc.perform(get("/api/admin/activities/" + second + "/reviews").header("satoken", token(adminId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.averageScore").value(3.5));
+        long empty = openActivity(1);
+        mvc.perform(get("/api/leader/activities/" + empty + "/reviews").header("satoken", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0))
+                .andExpect(jsonPath("$.data.averageScore").doesNotExist());
+    }
+
+    @Test
+    void feedbackRequiresCorrectRoleAndLeaderOwnership() throws Exception {
+        long activity = finishedWithReviews(4, "反馈");
+        String leaderPath = "/api/leader/activities/" + activity + "/reviews";
+        String adminPath = "/api/admin/activities/" + activity + "/reviews";
+        mvc.perform(get(leaderPath)).andExpect(status().isUnauthorized());
+        mvc.perform(get(adminPath)).andExpect(status().isUnauthorized());
+        mvc.perform(get(leaderPath).header("satoken", token(studentId))).andExpect(status().isForbidden());
+        mvc.perform(get(leaderPath).header("satoken", token(outsiderLeaderId))).andExpect(status().isForbidden());
+        mvc.perform(get(leaderPath).header("satoken", token(adminId))).andExpect(status().isForbidden());
+        mvc.perform(get(adminPath).header("satoken", token(leaderId))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/activities/0/reviews").header("satoken", token(adminId))).andExpect(status().isBadRequest());
+    }
+
     private long finishedWithReviews(int score, String content) {
         long activity = openActivity(3);
         long first = registrations.register(activity, studentId);

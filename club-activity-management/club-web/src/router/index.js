@@ -16,6 +16,7 @@ const LeaderActivityView = () => import('../views/activity/LeaderActivityView.vu
 const AdminActivityAuditView = () => import('../views/activity/AdminActivityAuditView.vue')
 const MyRegistrationView = () => import('../views/activity/MyRegistrationView.vue')
 const MyReviewView = () => import('../views/activity/MyReviewView.vue')
+const FeedbackView = () => import('../views/activity/FeedbackView.vue')
 const AttendanceView = () => import('../views/activity/AttendanceView.vue')
 const AdminDashboardView = () => import('../views/dashboard/AdminDashboardView.vue')
 const AdminUserView = () => import('../views/user/AdminUserView.vue')
@@ -41,11 +42,13 @@ const router = createRouter({
         { path: 'admin/clubs', component: AdminClubView, meta: { roles: [Role.ADMIN] } },
         { path: 'admin/users', component: AdminUserView, meta: { roles: [Role.ADMIN] } },
         { path: 'admin/activity-audit', component: AdminActivityAuditView, meta: { roles: [Role.ADMIN] } },
+        { path: 'admin/feedback', component: FeedbackView, props: { admin: true }, meta: { roles: [Role.ADMIN] } },
         { path: 'admin/dashboard', component: AdminDashboardView, meta: { roles: [Role.ADMIN] } },
         { path: 'leader/join-applications', component: JoinApplicationView, meta: { roles: [Role.LEADER] } },
         { path: 'leader/members', component: LeaderMemberView, meta: { roles: [Role.LEADER] } },
         { path: 'leader/activities', component: LeaderActivityView, meta: { roles: [Role.LEADER] } },
         { path: 'leader/attendance', component: AttendanceView, meta: { roles: [Role.LEADER] } },
+        { path: 'leader/feedback', component: FeedbackView, props: { admin: false }, meta: { roles: [Role.LEADER] } },
       ],
     },
   ],

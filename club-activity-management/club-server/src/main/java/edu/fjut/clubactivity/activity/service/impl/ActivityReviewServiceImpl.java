@@ -15,6 +15,9 @@ import edu.fjut.clubactivity.activity.service.ActivityReviewService;
 import edu.fjut.clubactivity.activity.service.ActivityService;
 import edu.fjut.clubactivity.common.BusinessException;
 import edu.fjut.clubactivity.activity.vo.ActivityReviewVO;
+import edu.fjut.clubactivity.activity.vo.ActivityFeedbackVO;
+import edu.fjut.clubactivity.club.service.ClubService;
+import java.math.RoundingMode;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
 import java.util.List;
@@ -35,24 +38,49 @@ public class ActivityReviewServiceImpl implements ActivityReviewService {
     private final ActivityService activityService;
     private final Clock businessClock;
     private final ActivityMapper activities;
+    private final ClubService clubs;
 
     public ActivityReviewServiceImpl(ActivityReviewMapper reviewMapper,
                                  ActivityRegistrationMapper registrationMapper,
                                  ActivityAttendanceMapper attendanceMapper,
                                  ActivityService activityService,
-                                 Clock businessClock, ActivityMapper activities) {
+                                 Clock businessClock, ActivityMapper activities, ClubService clubs) {
         this.reviewMapper = reviewMapper;
         this.registrationMapper = registrationMapper;
         this.attendanceMapper = attendanceMapper;
         this.activityService = activityService;
         this.businessClock = businessClock;
         this.activities = activities;
+        this.clubs = clubs;
     }
 
     @Override
     public PageResult<ActivityReviewVO> listForUser(long userId, PageQuery page) {
         return toResponses(PageResult.from(reviewMapper.selectPage(page.toPage(), Wrappers.<ActivityReview>lambdaQuery()
                 .eq(ActivityReview::getUserId, userId).orderByDesc(ActivityReview::getCreatedAt).orderByDesc(ActivityReview::getId))));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ActivityFeedbackVO feedbackForLeader(long activityId, long leaderId, PageQuery page) {
+        Activity activity = activityService.requireActivity(activityId);
+        clubs.requireLeader(activity.getClubId(), leaderId);
+        return feedback(activityId, page);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ActivityFeedbackVO feedbackForAdmin(long activityId, PageQuery page) {
+        activityService.requireActivity(activityId);
+        return feedback(activityId, page);
+    }
+
+    private ActivityFeedbackVO feedback(long activityId, PageQuery query) {
+        var page = toResponses(PageResult.from(reviewMapper.selectPage(query.toPage(), Wrappers.<ActivityReview>lambdaQuery()
+                .eq(ActivityReview::getActivityId, activityId).orderByDesc(ActivityReview::getCreatedAt).orderByDesc(ActivityReview::getId))));
+        var average = reviewMapper.averageScore(activityId);
+        return new ActivityFeedbackVO(page.records(), page.total(), page.page(), page.size(),
+                average == null ? null : average.setScale(2, RoundingMode.HALF_UP));
     }
 
     private PageResult<ActivityReviewVO> toResponses(PageResult<ActivityReview> page) {

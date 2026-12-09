@@ -50,11 +50,13 @@ async function logout() {
             <el-menu-item index="/leader/members">社团成员</el-menu-item>
             <el-menu-item index="/leader/activities">活动管理</el-menu-item>
             <el-menu-item index="/leader/attendance">活动签到</el-menu-item>
+            <el-menu-item index="/leader/feedback">活动反馈</el-menu-item>
           </template>
           <template v-if="session.hasRole(Role.ADMIN)">
             <el-menu-item index="/admin/users">用户管理</el-menu-item>
             <el-menu-item index="/admin/clubs">社团管理</el-menu-item>
             <el-menu-item index="/admin/activity-audit">活动审核</el-menu-item>
+            <el-menu-item index="/admin/feedback">活动反馈</el-menu-item>
             <el-menu-item index="/admin/dashboard">数据统计</el-menu-item>
           </template>
         </el-menu>
