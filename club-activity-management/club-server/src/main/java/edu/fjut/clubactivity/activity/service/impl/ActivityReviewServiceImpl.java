@@ -10,9 +10,16 @@ import edu.fjut.clubactivity.activity.enums.RegistrationStatus;
 import edu.fjut.clubactivity.activity.mapper.ActivityAttendanceMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityRegistrationMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityReviewMapper;
+import edu.fjut.clubactivity.activity.mapper.ActivityMapper;
 import edu.fjut.clubactivity.activity.service.ActivityReviewService;
 import edu.fjut.clubactivity.activity.service.ActivityService;
 import edu.fjut.clubactivity.common.BusinessException;
+import edu.fjut.clubactivity.activity.vo.ActivityReviewVO;
+import edu.fjut.clubactivity.common.PageQuery;
+import edu.fjut.clubactivity.common.PageResult;
+import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import org.springframework.dao.DuplicateKeyException;
@@ -27,17 +34,33 @@ public class ActivityReviewServiceImpl implements ActivityReviewService {
     private final ActivityAttendanceMapper attendanceMapper;
     private final ActivityService activityService;
     private final Clock businessClock;
+    private final ActivityMapper activities;
 
     public ActivityReviewServiceImpl(ActivityReviewMapper reviewMapper,
                                  ActivityRegistrationMapper registrationMapper,
                                  ActivityAttendanceMapper attendanceMapper,
                                  ActivityService activityService,
-                                 Clock businessClock) {
+                                 Clock businessClock, ActivityMapper activities) {
         this.reviewMapper = reviewMapper;
         this.registrationMapper = registrationMapper;
         this.attendanceMapper = attendanceMapper;
         this.activityService = activityService;
         this.businessClock = businessClock;
+        this.activities = activities;
+    }
+
+    @Override
+    public PageResult<ActivityReviewVO> listForUser(long userId, PageQuery page) {
+        return toResponses(PageResult.from(reviewMapper.selectPage(page.toPage(), Wrappers.<ActivityReview>lambdaQuery()
+                .eq(ActivityReview::getUserId, userId).orderByDesc(ActivityReview::getCreatedAt).orderByDesc(ActivityReview::getId))));
+    }
+
+    private PageResult<ActivityReviewVO> toResponses(PageResult<ActivityReview> page) {
+        if (page.records().isEmpty()) return new PageResult<>(List.of(), page.total(), page.page(), page.size());
+        var activityMap = activities.selectByIds(page.records().stream().map(ActivityReview::getActivityId).distinct().toList())
+                .stream().collect(Collectors.toMap(Activity::getId, Function.identity()));
+        return page.map(review -> new ActivityReviewVO(review.getId(), review.getActivityId(), activityMap.get(review.getActivityId()).getTitle(),
+                review.getScore(), review.getReviewContent(), review.getCreatedAt()));
     }
 
     @Transactional

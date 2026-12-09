@@ -4,6 +4,9 @@ import cn.dev33.satoken.stp.StpUtil;
 import edu.fjut.clubactivity.activity.dto.ActivityReviewAddDTO;
 import edu.fjut.clubactivity.activity.service.ActivityReviewService;
 import edu.fjut.clubactivity.common.Result;
+import edu.fjut.clubactivity.activity.vo.ActivityReviewVO;
+import edu.fjut.clubactivity.common.PageQuery;
+import edu.fjut.clubactivity.common.PageResult;
 import edu.fjut.clubactivity.user.enums.RoleCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,6 +15,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +30,13 @@ public class ReviewController {
 
     public ReviewController(ActivityReviewService reviewService) {
         this.reviewService = reviewService;
+    }
+
+    @GetMapping("/api/me/reviews")
+    @Operation(summary = "分页查询本人已提交的评价")
+    public Result<PageResult<ActivityReviewVO>> mine(@Valid @ModelAttribute PageQuery page) {
+        StpUtil.checkRole(RoleCode.STUDENT.code());
+        return Result.success(reviewService.listForUser(StpUtil.getLoginIdAsLong(), page));
     }
 
     @PostMapping("/api/activities/{activityId}/reviews")

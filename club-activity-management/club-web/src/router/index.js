@@ -15,6 +15,7 @@ const ActivityListView = () => import('../views/activity/ActivityListView.vue')
 const LeaderActivityView = () => import('../views/activity/LeaderActivityView.vue')
 const AdminActivityAuditView = () => import('../views/activity/AdminActivityAuditView.vue')
 const MyRegistrationView = () => import('../views/activity/MyRegistrationView.vue')
+const MyReviewView = () => import('../views/activity/MyReviewView.vue')
 const AttendanceView = () => import('../views/activity/AttendanceView.vue')
 const AdminDashboardView = () => import('../views/dashboard/AdminDashboardView.vue')
 const AdminUserView = () => import('../views/user/AdminUserView.vue')
@@ -34,6 +35,7 @@ const router = createRouter({
         { path: 'activities', component: ActivityListView, meta: { public: true } },
         { path: 'my/profile', component: ProfileView },
         { path: 'my/registrations', component: MyRegistrationView, meta: { roles: [Role.STUDENT] } },
+        { path: 'my/reviews', component: MyReviewView, meta: { roles: [Role.STUDENT] } },
         { path: 'my/join-applications', component: MyApplicationView, meta: { roles: [Role.STUDENT] } },
         { path: 'my/clubs', component: MyClubView, meta: { roles: [Role.STUDENT] } },
         { path: 'admin/clubs', component: AdminClubView, meta: { roles: [Role.ADMIN] } },
