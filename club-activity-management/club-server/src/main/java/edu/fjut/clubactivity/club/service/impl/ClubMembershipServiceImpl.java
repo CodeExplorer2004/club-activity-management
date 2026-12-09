@@ -7,9 +7,13 @@ import edu.fjut.clubactivity.club.enums.MemberStatus;
 import edu.fjut.clubactivity.club.mapper.ClubMapper;
 import edu.fjut.clubactivity.club.mapper.ClubMemberMapper;
 import edu.fjut.clubactivity.club.service.ClubMembershipService;
+import edu.fjut.clubactivity.club.service.ClubService;
+import edu.fjut.clubactivity.club.vo.ClubMemberVO;
 import edu.fjut.clubactivity.club.vo.MyClubVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
+import edu.fjut.clubactivity.user.entity.User;
+import edu.fjut.clubactivity.user.mapper.UserMapper;
 import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -19,10 +23,29 @@ import org.springframework.stereotype.Service;
 public class ClubMembershipServiceImpl implements ClubMembershipService {
     private final ClubMemberMapper members;
     private final ClubMapper clubs;
+    private final UserMapper users;
+    private final ClubService clubService;
 
-    public ClubMembershipServiceImpl(ClubMemberMapper members, ClubMapper clubs) {
+    public ClubMembershipServiceImpl(ClubMemberMapper members, ClubMapper clubs, UserMapper users, ClubService clubService) {
         this.members = members;
         this.clubs = clubs;
+        this.users = users;
+        this.clubService = clubService;
+    }
+
+    @Override
+    public PageResult<ClubMemberVO> listForLeader(long clubId, long leaderId, PageQuery query) {
+        clubService.requireLeader(clubId, leaderId);
+        var page = PageResult.from(members.selectPage(query.toPage(), Wrappers.<ClubMember>lambdaQuery()
+                .eq(ClubMember::getClubId, clubId).eq(ClubMember::getStatus, MemberStatus.ACTIVE.code())
+                .orderByDesc(ClubMember::getJoinedAt).orderByDesc(ClubMember::getId)));
+        if (page.records().isEmpty()) return new PageResult<>(List.of(), page.total(), page.page(), page.size());
+        var userMap = users.selectByIds(page.records().stream().map(ClubMember::getUserId).toList())
+                .stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        return page.map(member -> {
+            User user = userMap.get(member.getUserId());
+            return new ClubMemberVO(user.getId(), user.getStudentNo(), user.getRealName(), member.getMemberRole(), member.getJoinedAt());
+        });
     }
 
     @Override

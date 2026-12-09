@@ -98,6 +98,42 @@ class ClubMembershipControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void leaderSeesOnlySelectedClubMembersIncludingLeaderAndDisabledUsers() throws Exception {
+        long application = applications.apply(firstClub, studentId, "阅读");
+        applications.decide(application, leaderId, new JoinApplicationAuditDTO(AuditDecision.APPROVE, null));
+        users.update(null, Wrappers.<User>lambdaUpdate().eq(User::getId, studentId).set(User::getEnabled, false));
+        String token = token("2026120901", "Password123");
+        mvc.perform(get("/api/leader/clubs/" + firstClub + "/members").header("satoken", token).param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records[0].userId").value(studentId))
+                .andExpect(jsonPath("$.data.records[0].studentNo").value("2026120902"))
+                .andExpect(jsonPath("$.data.records[0].passwordHash").doesNotExist());
+        mvc.perform(get("/api/leader/clubs/" + firstClub + "/members").header("satoken", token).param("size", "1").param("page", "2"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.records[0].memberRole").value("LEADER"));
+        mvc.perform(get("/api/leader/clubs/" + secondClub + "/members").header("satoken", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
+        mvc.perform(get("/api/leader/clubs/" + firstClub + "/members").header("satoken", token).param("page", "99"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records").isEmpty());
+    }
+
+    @Test
+    void membersRequireLeaderRoleAndOwnershipOfAnActiveClub() throws Exception {
+        String path = "/api/leader/clubs/" + firstClub + "/members";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("satoken", token("2026120902", "Password123"))).andExpect(status().isForbidden());
+        mvc.perform(get(path).header("satoken", token("admin", "admin123"))).andExpect(status().isForbidden());
+        long outsider = auth.register(new UserRegisterDTO("2026120903", "其他负责人", "Password123"));
+        long admin = users.selectOne(Wrappers.<User>lambdaQuery().eq(User::getStudentNo, "admin")).getId();
+        clubs.create(new ClubAddDTO("外部社团", "范围测试", outsider), admin);
+        mvc.perform(get(path).header("satoken", token("2026120903", "Password123"))).andExpect(status().isForbidden());
+        String token = token("2026120901", "Password123");
+        mvc.perform(get("/api/leader/clubs/0/members").header("satoken", token)).andExpect(status().isBadRequest());
+        clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, firstClub).set(Club::getStatus, "INACTIVE"));
+        mvc.perform(get(path).header("satoken", token)).andExpect(status().isNotFound());
+    }
+
     private String token(String studentNo, String password) throws Exception {
         String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("studentNo", studentNo, "password", password))))

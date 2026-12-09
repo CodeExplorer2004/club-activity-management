@@ -1,0 +1,34 @@
+<script setup>
+import { onMounted, ref, watch } from 'vue'
+import { clubApi } from '../../api/club'
+import { usePagedList } from '../../composables/usePagedList'
+import { usePagedOptions } from '../../composables/usePagedOptions'
+import ListPagination from '../../components/ListPagination.vue'
+
+const clubId = ref(null)
+const { options: clubs, loading: clubsLoading, hasMore, search: searchClubs, more } = usePagedOptions(clubApi.leaderList)
+const { records: members, total, page, size, loading, load } = usePagedList((params) => clubId.value
+  ? clubApi.members(clubId.value, params) : Promise.resolve({ data: { records: [], total: 0 } }))
+watch(clubId, () => { members.value = []; total.value = 0; page.value = 1; load() })
+onMounted(() => searchClubs())
+</script>
+
+<template>
+  <el-card class="page-card">
+    <h1 class="page-title">社团成员</h1>
+    <div class="toolbar">
+      <el-select v-model="clubId" :loading="clubsLoading" placeholder="选择本人负责的社团" clearable filterable remote :remote-method="searchClubs" style="width: 320px">
+        <el-option v-for="club in clubs" :key="club.id" :label="club.name" :value="club.id" />
+        <template #footer><el-button v-if="hasMore" :loading="clubsLoading" @click="more">加载更多</el-button></template>
+      </el-select>
+      <el-button :disabled="!clubId" :loading="loading" @click="load">刷新</el-button>
+    </div>
+    <el-table v-loading="loading" :data="members" :empty-text="clubId ? '暂无成员' : '请先选择社团'">
+      <el-table-column prop="studentNo" label="学号" width="150" />
+      <el-table-column prop="realName" label="姓名" />
+      <el-table-column label="社团内身份" width="140"><template #default="{ row }">{{ row.memberRole === 'LEADER' ? '负责人' : '成员' }}</template></el-table-column>
+      <el-table-column prop="joinedAt" label="加入时间" width="190" />
+    </el-table>
+    <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
+  </el-card>
+</template>

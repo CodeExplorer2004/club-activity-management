@@ -45,6 +45,7 @@ async function logout() {
           <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/clubs">我的社团</el-menu-item>
           <template v-if="session.hasRole(Role.LEADER)">
             <el-menu-item index="/leader/join-applications">入社申请审核</el-menu-item>
+            <el-menu-item index="/leader/members">社团成员</el-menu-item>
             <el-menu-item index="/leader/activities">活动管理</el-menu-item>
             <el-menu-item index="/leader/attendance">活动签到</el-menu-item>
           </template>

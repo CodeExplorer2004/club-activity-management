@@ -2,6 +2,7 @@ import { http } from '../utils/http'
 
 export const clubApi = {
   myClubs: (params) => http.get('/me/clubs', { params }),
+  members: (clubId, params) => http.get(`/leader/clubs/${clubId}/members`, { params }),
   leaderList: (params) => http.get('/leader/clubs', { params }),
   list: (params) => http.get('/clubs', { params }),
   adminList: (params) => http.get('/admin/clubs', { params }),
