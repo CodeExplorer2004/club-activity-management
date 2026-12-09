@@ -5,6 +5,7 @@ export function validateForm(type, form) {
     login: [['studentNo', '账号'], ['password', '密码']],
     register: [['realName', '姓名']],
     profile: [['realName', '姓名']],
+    password: [['oldPassword', '原密码']],
     club: [['name', '社团名称'], ['description', '社团简介']],
     activity: [['title', '活动名称'], ['description', '活动详情'], ['location', '活动地点']],
     application: [['reason', '申请理由']],
@@ -19,6 +20,12 @@ export function validateForm(type, form) {
   if (type === 'register') {
     if (!isValidStudentNo(form.studentNo)) return '请输入10位数字学号'
     if (!/^(?=.*[A-Za-z])(?=.*\d).{8,32}$/.test(form.password || '')) return '密码必须为8到32位，并同时包含字母和数字'
+  }
+  if (type === 'password') {
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,32}$/.test(form.newPassword || '')) return '新密码必须为8到32位，并同时包含字母和数字'
+    if (new TextEncoder().encode(form.newPassword).length > 72) return '密码的 UTF-8 编码不能超过72字节'
+    if (form.newPassword === form.oldPassword) return '新密码不能与原密码相同'
+    if (form.confirmation !== form.newPassword) return '两次输入的新密码不一致'
   }
   if (type === 'club' && !form.leaderUserId) return '请选择社团负责人'
   if (type === 'activity') {

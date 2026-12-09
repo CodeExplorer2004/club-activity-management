@@ -4,6 +4,7 @@ import edu.fjut.clubactivity.auth.service.AuthService;
 import edu.fjut.clubactivity.auth.vo.CurrentUserVO;
 import edu.fjut.clubactivity.common.Result;
 import edu.fjut.clubactivity.user.dto.ProfileUpdateDTO;
+import edu.fjut.clubactivity.user.dto.PasswordChangeDTO;
 import edu.fjut.clubactivity.user.service.UserAccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -28,5 +29,12 @@ public class UserAccountController {
     public Result<CurrentUserVO> updateProfile(@Valid @RequestBody ProfileUpdateDTO request) {
         accounts.updateProfile(StpUtil.getLoginIdAsLong(), request.realName());
         return Result.success(auth.currentUser());
+    }
+
+    @PutMapping("/password")
+    @Operation(summary = "校验原密码后修改本人密码并使全部会话失效")
+    public Result<Void> changePassword(@Valid @RequestBody PasswordChangeDTO request) {
+        accounts.changePassword(StpUtil.getLoginIdAsLong(), request.oldPassword(), request.newPassword());
+        return Result.success();
     }
 }
