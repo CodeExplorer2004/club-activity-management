@@ -31,6 +31,22 @@ function mount(component) {
 const response = (config, data) => ({ data: { code: 0, data }, status: 200, headers: {}, config })
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
+it('edits club details without sending a new leader or creating another club', async () => {
+  const writes = []
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'put' || config.method === 'post') writes.push({ url: config.url, method: config.method, data: JSON.parse(config.data) })
+    return response(config, { records: [], total: 0 })
+  }
+  vi.spyOn(ElMessage, 'success').mockImplementation(() => {})
+  const page = mount(AdminClub)
+  await settle()
+  page.openEdit({ id: 8, name: '读书社', description: '旧简介', leaderUserId: 12 })
+  page.form.description = '新简介'
+  await page.createClub()
+  expect(writes).toEqual([{ url: '/admin/clubs/8', method: 'put', data: { name: '读书社', description: '新简介' } }])
+  expect(page.dialogVisible).toBe(false)
+})
+
 it('club form validates before sending and blocks duplicate creation while the server is pending', async () => {
   const requests = []
   let finish

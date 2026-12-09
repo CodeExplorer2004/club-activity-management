@@ -2,6 +2,7 @@ package edu.fjut.clubactivity.club.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import edu.fjut.clubactivity.club.dto.ClubAddDTO;
+import edu.fjut.clubactivity.club.dto.ClubUpdateDTO;
 import edu.fjut.clubactivity.club.entity.Club;
 import edu.fjut.clubactivity.club.entity.ClubMember;
 import edu.fjut.clubactivity.club.enums.ClubStatus;
@@ -87,6 +88,21 @@ public class ClubServiceImpl implements ClubService {
             throw BusinessException.badRequest("已经是该社团成员");
         }
         return club.getId();
+    }
+
+    @Override
+    public void update(long clubId, ClubUpdateDTO request) {
+        if (clubMapper.selectById(clubId) == null) throw BusinessException.notFound("社团不存在");
+        String name = request.name().trim();
+        if (clubMapper.selectCount(Wrappers.<Club>lambdaQuery().eq(Club::getClubName, name).ne(Club::getId, clubId)) > 0) {
+            throw BusinessException.badRequest("社团名称已经存在");
+        }
+        try {
+            clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, clubId)
+                    .set(Club::getClubName, name).set(Club::getDescription, request.description().trim()));
+        } catch (DuplicateKeyException conflict) {
+            throw BusinessException.badRequest("社团名称已经存在");
+        }
     }
 
     @Override

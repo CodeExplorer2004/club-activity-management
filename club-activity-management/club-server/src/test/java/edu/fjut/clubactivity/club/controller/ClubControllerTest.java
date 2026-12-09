@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -80,6 +81,49 @@ class ClubControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.records[0].name").value("page club"));
+    }
+
+    @Test
+    void adminCanEditClubWithoutChangingLeaderAndCannotDuplicateName() throws Exception {
+        long leader = registerAndGetUserId("2026120931", "编辑负责人");
+        long other = registerAndGetUserId("2026120932", "其他学生");
+        String admin = loginAndGetToken("admin", "admin123");
+        long club = createClub(admin, "编辑前社团", leader);
+        createClub(admin, "重复名称社团", leader);
+        mockMvc.perform(put("/api/admin/clubs/" + club).header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"  编辑后社团  \",\"description\":\"新简介\",\"leaderUserId\":" + other + "}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/clubs/" + club)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("编辑后社团"))
+                .andExpect(jsonPath("$.data.description").value("新简介"))
+                .andExpect(jsonPath("$.data.leaderUserId").value(leader));
+        mockMvc.perform(put("/api/admin/clubs/" + club).header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"重复名称社团\",\"description\":\"简介\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/clubs/" + club)).andExpect(jsonPath("$.data.name").value("编辑后社团"));
+    }
+
+    @Test
+    void clubEditingEnforcesRoleResourceAndInputBoundaries() throws Exception {
+        registerAndGetUserId("2026120933", "学生");
+        String body = "{\"name\":\"社团\",\"description\":\"简介\"}";
+        mockMvc.perform(put("/api/admin/clubs/1").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/admin/clubs/1").header("satoken", loginAndGetToken("2026120933", "Password123"))
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        String admin = loginAndGetToken("admin", "admin123");
+        mockMvc.perform(put("/api/admin/clubs/999999").header("satoken", admin).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/admin/clubs/0").header("satoken", admin).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/admin/clubs/1").header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\" \",\"description\":\"简介\"}")).andExpect(status().isBadRequest());
+    }
+
+    private long createClub(String token, String name, long leader) throws Exception {
+        String body = mockMvc.perform(post("/api/admin/clubs").header("satoken", token).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new CreateClubPayload(name, "简介", leader))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(body).path("data").path("clubId").asLong();
     }
 
     private long registerAndGetUserId(String studentNo, String realName) throws Exception {
