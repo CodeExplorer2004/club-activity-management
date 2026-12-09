@@ -4,6 +4,7 @@ export function validateForm(type, form) {
   const required = {
     login: [['studentNo', '账号'], ['password', '密码']],
     register: [['realName', '姓名']],
+    profile: [['realName', '姓名']],
     club: [['name', '社团名称'], ['description', '社团简介']],
     activity: [['title', '活动名称'], ['description', '活动详情'], ['location', '活动地点']],
     application: [['reason', '申请理由']],
@@ -11,7 +12,7 @@ export function validateForm(type, form) {
   for (const [field, label] of required[type] || []) {
     if (!form[field]?.trim()) return `请填写${label}`
   }
-  const limits = { register: { realName: 64 }, club: { name: 100, description: 1000 }, activity: { title: 120, description: 2000, location: 200 }, application: { reason: 500 }, review: { content: 1000 } }
+  const limits = { profile: { realName: 64 }, register: { realName: 64 }, club: { name: 100, description: 1000 }, activity: { title: 120, description: 2000, location: 200 }, application: { reason: 500 }, review: { content: 1000 } }
   for (const [field, max] of Object.entries(limits[type] || {})) {
     if (form[field]?.length > max) return `内容不能超过${max}个字符`
   }

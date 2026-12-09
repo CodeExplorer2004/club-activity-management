@@ -18,6 +18,7 @@ const MyRegistrationView = () => import('../views/activity/MyRegistrationView.vu
 const AttendanceView = () => import('../views/activity/AttendanceView.vue')
 const AdminDashboardView = () => import('../views/dashboard/AdminDashboardView.vue')
 const AdminUserView = () => import('../views/user/AdminUserView.vue')
+const ProfileView = () => import('../views/user/ProfileView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -31,6 +32,7 @@ const router = createRouter({
         { path: '', component: HomeView, meta: { public: true } },
         { path: 'clubs', component: ClubListView, meta: { public: true } },
         { path: 'activities', component: ActivityListView, meta: { public: true } },
+        { path: 'my/profile', component: ProfileView },
         { path: 'my/registrations', component: MyRegistrationView, meta: { roles: [Role.STUDENT] } },
         { path: 'my/join-applications', component: MyApplicationView, meta: { roles: [Role.STUDENT] } },
         { path: 'my/clubs', component: MyClubView, meta: { roles: [Role.STUDENT] } },
