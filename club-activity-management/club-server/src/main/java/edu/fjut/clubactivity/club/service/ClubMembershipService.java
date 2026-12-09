@@ -7,4 +7,5 @@ public interface ClubMembershipService {
     PageResult<MyClubVO> listForUser(long userId, PageQuery query);
     PageResult<ClubMemberVO> listForLeader(long clubId, long leaderId, PageQuery query);
     void leave(long clubId, long userId);
+    void remove(long clubId, long leaderId, long userId);
 }

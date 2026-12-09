@@ -4,6 +4,7 @@ export const clubApi = {
   myClubs: (params) => http.get('/me/clubs', { params }),
   leave: (clubId) => http.delete(`/me/clubs/${clubId}/membership`),
   members: (clubId, params) => http.get(`/leader/clubs/${clubId}/members`, { params }),
+  removeMember: (clubId, userId) => http.delete(`/leader/clubs/${clubId}/members/${userId}`),
   leaderList: (params) => http.get('/leader/clubs', { params }),
   list: (params) => http.get('/clubs', { params }),
   adminList: (params) => http.get('/admin/clubs', { params }),

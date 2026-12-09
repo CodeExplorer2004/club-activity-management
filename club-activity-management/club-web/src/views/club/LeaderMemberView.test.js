@@ -1,11 +1,12 @@
 import { createRenderer, nextTick, ssrContextKey } from 'vue'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import LeaderMember from './LeaderMemberView.vue'
 import { http } from '../../utils/http'
 
 const originalAdapter = http.defaults.adapter
 let app
-afterEach(() => { app?.unmount(); http.defaults.adapter = originalAdapter })
+afterEach(() => { app?.unmount(); http.defaults.adapter = originalAdapter; vi.restoreAllMocks() })
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 it('resets paging when switching clubs and ignores the previous club response', async () => {
   const requests = []
@@ -46,4 +47,13 @@ it('resets paging when switching clubs and ignores the previous club response', 
     { url: '/leader/clubs/1/members', params: { page: 1, size: 10 } },
     { url: '/leader/clubs/2/members', params: { page: 1, size: 10 } },
   ])
+  page.clubId = 2
+  await nextTick()
+  await settle()
+  vi.spyOn(ElMessageBox, 'confirm').mockResolvedValue('confirm')
+  vi.spyOn(ElMessage, 'success').mockImplementation(() => {})
+  page.page = 3
+  await page.removeMember({ userId: 22, realName: '成员' })
+  expect(page.page).toBe(1)
+  expect(requests.some((request) => request.url === '/leader/clubs/2/members/22')).toBe(true)
 })

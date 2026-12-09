@@ -160,6 +160,35 @@ class ClubMembershipControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void leaderCanRemoveOrdinaryMemberOnlyFromOwnClubAndStudentMayReapply() throws Exception {
+        long application = applications.apply(firstClub, studentId, "加入");
+        applications.decide(application, leaderId, new JoinApplicationAuditDTO(AuditDecision.APPROVE, null));
+        String leaderToken = token("2026120901", "Password123");
+        mvc.perform(delete("/api/leader/clubs/" + secondClub + "/members/" + studentId).header("satoken", leaderToken))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/leader/clubs/" + firstClub + "/members/" + leaderId).header("satoken", leaderToken))
+                .andExpect(status().isBadRequest());
+        String path = "/api/leader/clubs/" + firstClub + "/members/" + studentId;
+        mvc.perform(delete(path).header("satoken", leaderToken)).andExpect(status().isOk());
+        mvc.perform(delete(path).header("satoken", leaderToken)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/me/clubs").header("satoken", token("2026120902", "Password123")))
+                .andExpect(jsonPath("$.data.total").value(0));
+        org.assertj.core.api.Assertions.assertThat(applications.apply(firstClub, studentId, "重新申请")).isPositive();
+    }
+
+    @Test
+    void memberRemovalRejectsAnonymousStudentAdminAndOtherLeader() throws Exception {
+        String path = "/api/leader/clubs/" + firstClub + "/members/" + studentId;
+        mvc.perform(delete(path)).andExpect(status().isUnauthorized());
+        mvc.perform(delete(path).header("satoken", token("2026120902", "Password123"))).andExpect(status().isForbidden());
+        mvc.perform(delete(path).header("satoken", token("admin", "admin123"))).andExpect(status().isForbidden());
+        long outsider = auth.register(new UserRegisterDTO("2026120904", "外部负责人", "Password123"));
+        long admin = users.selectOne(Wrappers.<User>lambdaQuery().eq(User::getStudentNo, "admin")).getId();
+        clubs.create(new ClubAddDTO("移除边界外社团", "范围", outsider), admin);
+        mvc.perform(delete(path).header("satoken", token("2026120904", "Password123"))).andExpect(status().isForbidden());
+    }
+
     private String token(String studentNo, String password) throws Exception {
         String body = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("studentNo", studentNo, "password", password))))

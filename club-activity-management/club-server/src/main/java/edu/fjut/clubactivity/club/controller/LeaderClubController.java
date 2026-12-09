@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +34,14 @@ public class LeaderClubController {
     public LeaderClubController(ClubService clubService, ClubMembershipService memberships) {
         this.clubService = clubService;
         this.memberships = memberships;
+    }
+
+    @DeleteMapping("/{clubId}/members/{userId}")
+    @Operation(summary = "移除本人负责社团的普通成员")
+    public Result<Void> remove(@PathVariable @Positive long clubId, @PathVariable @Positive long userId) {
+        StpUtil.checkRole(RoleCode.LEADER.code());
+        memberships.remove(clubId, StpUtil.getLoginIdAsLong(), userId);
+        return Result.success();
     }
 
     @GetMapping("/{clubId}/members")

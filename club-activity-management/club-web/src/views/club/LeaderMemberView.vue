@@ -4,13 +4,26 @@ import { clubApi } from '../../api/club'
 import { usePagedList } from '../../composables/usePagedList'
 import { usePagedOptions } from '../../composables/usePagedOptions'
 import ListPagination from '../../components/ListPagination.vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useSubmission } from '../../composables/useSubmission'
 
 const clubId = ref(null)
+const { submitting, run } = useSubmission()
 const { options: clubs, loading: clubsLoading, hasMore, search: searchClubs, more } = usePagedOptions(clubApi.leaderList)
-const { records: members, total, page, size, loading, load } = usePagedList((params) => clubId.value
+const { records: members, total, page, size, loading, load, search } = usePagedList((params) => clubId.value
   ? clubApi.members(clubId.value, params) : Promise.resolve({ data: { records: [], total: 0 } }))
 watch(clubId, () => { members.value = []; total.value = 0; page.value = 1; load() })
 onMounted(() => searchClubs())
+async function removeMember(row) {
+  const requestedClub = clubId.value
+  return run(async () => {
+    try { await ElMessageBox.confirm(`确定将“${row.realName}”移出该社团吗？其活动报名不受影响。`, '移除成员', { type: 'warning' }) }
+    catch { return }
+    await clubApi.removeMember(requestedClub, row.userId)
+    ElMessage.success('成员已移除')
+    await search()
+  })
+}
 </script>
 
 <template>
@@ -28,6 +41,7 @@ onMounted(() => searchClubs())
       <el-table-column prop="realName" label="姓名" />
       <el-table-column label="社团内身份" width="140"><template #default="{ row }">{{ row.memberRole === 'LEADER' ? '负责人' : '成员' }}</template></el-table-column>
       <el-table-column prop="joinedAt" label="加入时间" width="190" />
+      <el-table-column label="操作" width="110"><template #default="{ row }"><el-button v-if="row.memberRole === 'MEMBER'" type="danger" link :disabled="submitting" @click="removeMember(row)">移除成员</el-button></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>

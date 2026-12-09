@@ -48,6 +48,19 @@ public class ClubMembershipServiceImpl implements ClubMembershipService {
     }
 
     @Override
+    @Transactional
+    public void remove(long clubId, long leaderId, long userId) {
+        Club club = clubs.selectForUpdate(clubId);
+        if (club == null || !ClubStatus.ACTIVE.code().equals(club.getStatus())) throw BusinessException.notFound("社团不存在或已停用");
+        if (club.getLeaderUserId() != leaderId) throw BusinessException.forbidden("只能管理自己负责的社团");
+        if (club.getLeaderUserId() == userId) throw BusinessException.badRequest("不能移除社团负责人，请先交接");
+        int updated = members.update(null, Wrappers.<ClubMember>lambdaUpdate().eq(ClubMember::getClubId, clubId)
+                .eq(ClubMember::getUserId, userId).eq(ClubMember::getStatus, MemberStatus.ACTIVE.code())
+                .set(ClubMember::getStatus, MemberStatus.LEFT.code()));
+        if (updated == 0) throw BusinessException.badRequest("该用户不是本社团的有效成员");
+    }
+
+    @Override
     public PageResult<ClubMemberVO> listForLeader(long clubId, long leaderId, PageQuery query) {
         clubService.requireLeader(clubId, leaderId);
         var page = PageResult.from(members.selectPage(query.toPage(), Wrappers.<ClubMember>lambdaQuery()
