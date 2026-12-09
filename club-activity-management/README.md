@@ -148,12 +148,12 @@ npm audit
 
 第一版没有实现文件上传、公告、消息通知、操作日志、Excel 导出、推荐算法、Redis 和微服务。
 
-完整接口见 `../docs/第一阶段/MVP接口清单.md`，实际开发顺序及学习建议见 `../docs/开发顺序与学习说明.md`。
+项目文档：[需求分析](../docs/需求分析.md)、[系统设计](../docs/系统设计.md)、[数据库设计](../docs/数据库设计.md)、[接口设计](../docs/接口设计.md)、[测试说明](../docs/测试说明.md)。
 
 
 ## 10. 工程规范与部署配置
 
-业务模块按 controller → service 接口 → service/impl → mapper 分层，角色与业务状态由枚举统一定义。所有可增长列表使用服务端分页，data 包含 records/total/page/size；阶段筛选在分页前执行。规范详见 `../docs/开发顺序与学习说明.md` 第六节，接口协议见 `../docs/第一阶段/MVP接口清单.md`。
+业务模块按 controller → service 接口 → service/impl → mapper 分层，角色与业务状态由枚举统一定义。所有可增长列表使用服务端分页，data 包含 records/total/page/size；阶段筛选在分页前执行。架构与工程约束见[系统设计](../docs/系统设计.md)，接口协议见[接口设计](../docs/接口设计.md)。
 
 应用不默认启用开发配置。开发使用上述显式 dev 命令；部署使用 prod，并设置 CLUB_DB_URL、CLUB_DB_USERNAME、CLUB_DB_PASSWORD：
 
