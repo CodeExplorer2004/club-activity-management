@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    # 默认值方便本机第一次运行；若你的 MySQL 账号不同，可用同名环境变量覆盖。
+    url: ${CLUB_DB_URL:jdbc:mysql://localhost:3306/club_activity?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true}
+    username: ${CLUB_DB_USERNAME:root}
+    password: ${CLUB_DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+
+logging:
+  level:
+    edu.fjut.clubactivity: info
+
+club:
+  demo-admin:
+    # 仅开发配置创建演示管理员；其他 profile 不配置此项就不会创建已知密码账号。
+    password: ${CLUB_DEMO_ADMIN_PASSWORD:admin123}

@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: ${CLUB_DB_URL}
+    username: ${CLUB_DB_USERNAME}
+    password: ${CLUB_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      # 部署环境由受控迁移建表，应用启动不自动执行 schema.sql。
+      mode: never
+
+logging:
+  level:
+    root: info
+    edu.fjut.clubactivity: info
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

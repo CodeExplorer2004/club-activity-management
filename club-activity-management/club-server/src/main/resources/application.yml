@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: club-server
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+    default-property-inclusion: non_null
+    time-zone: ${club.time-zone}
+  sql:
+    init:
+      mode: never
+
+server:
+  port: 8080
+
+sa-token:
+  token-name: satoken
+  timeout: 86400
+  active-timeout: 3600
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
+  is-log: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+club:
+  time-zone: ${CLUB_TIME_ZONE:Asia/Shanghai}
