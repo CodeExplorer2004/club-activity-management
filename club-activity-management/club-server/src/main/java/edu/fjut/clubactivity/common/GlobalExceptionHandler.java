@@ -4,6 +4,7 @@ import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.NotRoleException;
 import jakarta.validation.ConstraintViolationException;
 import java.sql.SQLException;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -50,10 +51,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Result<Void>> handleValidation(MethodArgumentNotValidException exception) {
-        FieldError firstError = exception.getBindingResult().getFieldErrors().stream()
+        // 类型转换失败的 defaultMessage 是转换器原文，会带出 Java 类型名，只暴露规则校验的提示。
+        // defaultMessage 可能为 null，而 findFirst 遇到 null 元素会抛 NPE，故先滤掉。
+        String message = exception.getBindingResult().getFieldErrors().stream()
+                .filter(error -> !error.isBindingFailure())
+                .map(FieldError::getDefaultMessage)
+                .filter(Objects::nonNull)
                 .findFirst()
-                .orElse(null);
-        String message = firstError == null ? "请求参数不正确" : firstError.getDefaultMessage();
+                .orElse("请求参数类型、范围或格式不正确");
         return ResponseEntity.badRequest().body(Result.failure(ErrorCode.BAD_REQUEST, message));
     }
 
