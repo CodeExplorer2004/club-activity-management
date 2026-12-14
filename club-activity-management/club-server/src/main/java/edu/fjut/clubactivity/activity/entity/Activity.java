@@ -23,6 +23,8 @@ public class Activity {
     private LocalDateTime endAt;
     private String auditStatus;
     private String rejectReason;
+    private String cancelReason;
+    private LocalDateTime cancelledAt;
     private Long createdBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

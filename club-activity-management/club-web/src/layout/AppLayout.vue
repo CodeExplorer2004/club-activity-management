@@ -40,16 +40,23 @@ async function logout() {
           <el-menu-item index="/">首页</el-menu-item>
           <el-menu-item index="/clubs">社团广场</el-menu-item>
           <el-menu-item index="/activities">活动广场</el-menu-item>
+          <el-menu-item v-if="session.state.token" index="/my/profile">个人资料</el-menu-item>
           <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/registrations">我的活动</el-menu-item>
+          <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/reviews">我的评价</el-menu-item>
+          <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/join-applications">我的入社申请</el-menu-item>
+          <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/clubs">我的社团</el-menu-item>
           <template v-if="session.hasRole(Role.LEADER)">
             <el-menu-item index="/leader/join-applications">入社申请审核</el-menu-item>
+            <el-menu-item index="/leader/members">社团成员</el-menu-item>
             <el-menu-item index="/leader/activities">活动管理</el-menu-item>
             <el-menu-item index="/leader/attendance">活动签到</el-menu-item>
+            <el-menu-item index="/leader/feedback">活动反馈</el-menu-item>
           </template>
           <template v-if="session.hasRole(Role.ADMIN)">
             <el-menu-item index="/admin/users">用户管理</el-menu-item>
             <el-menu-item index="/admin/clubs">社团管理</el-menu-item>
             <el-menu-item index="/admin/activity-audit">活动审核</el-menu-item>
+            <el-menu-item index="/admin/feedback">活动反馈</el-menu-item>
             <el-menu-item index="/admin/dashboard">数据统计</el-menu-item>
           </template>
         </el-menu>

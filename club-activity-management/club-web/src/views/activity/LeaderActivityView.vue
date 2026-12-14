@@ -6,7 +6,7 @@ import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
 import { usePagedList } from '../../composables/usePagedList'
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { activityApi } from '../../api/activity'
 import { usePagedOptions } from '../../composables/usePagedOptions'
 import { clubApi } from '../../api/club'
@@ -87,6 +87,29 @@ async function submit(row) {
   })
 }
 
+async function withdraw(row) {
+  return run(async () => {
+    await activityApi.withdraw(row.id)
+    ElMessage.success('已撤回为草稿，可修改后重新提交')
+    await load()
+  })
+}
+
+async function cancelActivity(row) {
+  return run(async () => {
+    let reason
+    try {
+      const result = await ElMessageBox.prompt('取消后所有有效报名将被取消，且不能恢复。请填写取消原因。', '取消活动', {
+        inputType: 'textarea', inputValidator: (value) => Boolean(value?.trim()) && value.length <= 500 || '请填写1到500字取消原因',
+      })
+      reason = result.value.trim()
+    } catch { return }
+    await activityApi.cancelActivity(row.id, reason)
+    ElMessage.success('活动及其有效报名已取消')
+    await load()
+  })
+}
+
 onMounted(load)
 </script>
 
@@ -108,6 +131,7 @@ onMounted(load)
       <el-table-column label="驳回理由" min-width="220">
         <template #default="scope">{{ scope.row.rejectReason || '—' }}</template>
       </el-table-column>
+      <el-table-column prop="cancelReason" label="取消原因" min-width="160" />
       <el-table-column label="操作" width="230" fixed="right">
         <template #default="scope">
           <el-button :disabled="submitting" link @click="openDetail(scope.row)">查看详情</el-button>
@@ -125,6 +149,8 @@ onMounted(load)
             link
             @click="submit(scope.row)"
           >提交审核</el-button>
+          <el-button v-if="scope.row.auditStatus === ActivityAuditStatus.PENDING" :disabled="submitting" type="warning" link @click="withdraw(scope.row)">撤回审核</el-button>
+          <el-button v-if="scope.row.canCancel" :disabled="submitting" type="danger" link @click="cancelActivity(scope.row)">取消活动</el-button>
         </template>
       </el-table-column>
     </el-table>

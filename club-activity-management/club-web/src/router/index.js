@@ -8,13 +8,19 @@ const HomeView = () => import('../views/HomeView.vue')
 const ClubListView = () => import('../views/club/ClubListView.vue')
 const AdminClubView = () => import('../views/club/AdminClubView.vue')
 const JoinApplicationView = () => import('../views/club/JoinApplicationView.vue')
+const MyApplicationView = () => import('../views/club/MyApplicationView.vue')
+const MyClubView = () => import('../views/club/MyClubView.vue')
+const LeaderMemberView = () => import('../views/club/LeaderMemberView.vue')
 const ActivityListView = () => import('../views/activity/ActivityListView.vue')
 const LeaderActivityView = () => import('../views/activity/LeaderActivityView.vue')
 const AdminActivityAuditView = () => import('../views/activity/AdminActivityAuditView.vue')
 const MyRegistrationView = () => import('../views/activity/MyRegistrationView.vue')
+const MyReviewView = () => import('../views/activity/MyReviewView.vue')
+const FeedbackView = () => import('../views/activity/FeedbackView.vue')
 const AttendanceView = () => import('../views/activity/AttendanceView.vue')
 const AdminDashboardView = () => import('../views/dashboard/AdminDashboardView.vue')
 const AdminUserView = () => import('../views/user/AdminUserView.vue')
+const ProfileView = () => import('../views/user/ProfileView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -28,14 +34,21 @@ const router = createRouter({
         { path: '', component: HomeView, meta: { public: true } },
         { path: 'clubs', component: ClubListView, meta: { public: true } },
         { path: 'activities', component: ActivityListView, meta: { public: true } },
+        { path: 'my/profile', component: ProfileView },
         { path: 'my/registrations', component: MyRegistrationView, meta: { roles: [Role.STUDENT] } },
+        { path: 'my/reviews', component: MyReviewView, meta: { roles: [Role.STUDENT] } },
+        { path: 'my/join-applications', component: MyApplicationView, meta: { roles: [Role.STUDENT] } },
+        { path: 'my/clubs', component: MyClubView, meta: { roles: [Role.STUDENT] } },
         { path: 'admin/clubs', component: AdminClubView, meta: { roles: [Role.ADMIN] } },
         { path: 'admin/users', component: AdminUserView, meta: { roles: [Role.ADMIN] } },
         { path: 'admin/activity-audit', component: AdminActivityAuditView, meta: { roles: [Role.ADMIN] } },
+        { path: 'admin/feedback', component: FeedbackView, props: { admin: true }, meta: { roles: [Role.ADMIN] } },
         { path: 'admin/dashboard', component: AdminDashboardView, meta: { roles: [Role.ADMIN] } },
         { path: 'leader/join-applications', component: JoinApplicationView, meta: { roles: [Role.LEADER] } },
+        { path: 'leader/members', component: LeaderMemberView, meta: { roles: [Role.LEADER] } },
         { path: 'leader/activities', component: LeaderActivityView, meta: { roles: [Role.LEADER] } },
         { path: 'leader/attendance', component: AttendanceView, meta: { roles: [Role.LEADER] } },
+        { path: 'leader/feedback', component: FeedbackView, props: { admin: false }, meta: { roles: [Role.LEADER] } },
       ],
     },
   ],

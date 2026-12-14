@@ -15,6 +15,7 @@ describe('paged lists', () => {
     pending[0].resolve({ data: { records: [{ id: 1 }], total: 11, page: 1, size: 10 } })
     await first
     expect(list.records.value).toEqual([{ id: 11 }])
+    expect(list.responseData.value.page).toBe(2)
     expect(list.total.value).toBe(11)
     expect(list.loading.value).toBe(false)
   })
@@ -24,6 +25,7 @@ describe('paged lists', () => {
     const list = usePagedList(async () => { if (fail) throw new Error('network'); return { data: { records: [1], total: 1 } } }, (error) => messages.push(error.message))
     await list.load()
     expect(messages).toEqual(['network'])
+    expect(list.responseData.value).toBeNull()
     expect(list.loading.value).toBe(false)
     fail = false
     await list.load()

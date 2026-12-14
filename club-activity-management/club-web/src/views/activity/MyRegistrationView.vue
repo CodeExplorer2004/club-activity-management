@@ -61,6 +61,7 @@ onMounted(load)
           <el-button :disabled="submitting" v-if="scope.row.canReview" type="primary" link @click="openReview(scope.row)">活动评价</el-button>
         </template>
       </el-table-column>
+      <el-table-column label="活动取消说明" min-width="200"><template #default="{ row }"><span v-if="row.activityAuditStatus === 'CANCELLED'">活动已取消：{{ row.activityCancelReason }}（{{ row.activityCancelledAt }}）</span><span v-else>—</span></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>

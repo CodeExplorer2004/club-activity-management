@@ -1,0 +1,10 @@
+package edu.fjut.clubactivity.user.dto;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+public record PasswordChangeDTO(
+        @NotBlank(message = "原密码不能为空") String oldPassword,
+        @NotBlank(message = "新密码不能为空")
+        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).{8,32}$", message = "新密码必须为8到32位，并同时包含字母和数字") String newPassword) {
+    @Override
+    public String toString() { return "PasswordChangeDTO[sensitive fields redacted]"; }
+}

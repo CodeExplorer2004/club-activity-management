@@ -5,6 +5,7 @@ import edu.fjut.clubactivity.activity.entity.Activity;
 import edu.fjut.clubactivity.activity.entity.ActivityAttendance;
 import edu.fjut.clubactivity.activity.entity.ActivityRegistration;
 import edu.fjut.clubactivity.activity.enums.RegistrationStatus;
+import edu.fjut.clubactivity.activity.enums.ActivityAuditStatus;
 import edu.fjut.clubactivity.activity.mapper.ActivityAttendanceMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityRegistrationMapper;
@@ -47,6 +48,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         Activity activity = activityMapper.selectForUpdate(registration.getActivityId());
         registration = registrationMapper.selectForUpdate(registrationId);
         clubService.requireLeader(activity.getClubId(), leaderId);
+        if (!ActivityAuditStatus.APPROVED.code().equals(activity.getAuditStatus())) throw BusinessException.badRequest("只能为审核通过且未取消的活动签到");
         if (!RegistrationStatus.REGISTERED.code().equals(registration.getStatus())) {
             throw BusinessException.badRequest("只有有效报名记录可以签到");
         }

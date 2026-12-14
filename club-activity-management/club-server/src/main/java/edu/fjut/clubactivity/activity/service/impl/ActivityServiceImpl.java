@@ -6,10 +6,13 @@ import edu.fjut.clubactivity.activity.dto.ActivityAddDTO;
 import edu.fjut.clubactivity.activity.dto.ActivityAuditDTO;
 import edu.fjut.clubactivity.activity.entity.Activity;
 import edu.fjut.clubactivity.activity.entity.ActivityAudit;
+import edu.fjut.clubactivity.activity.entity.ActivityRegistration;
 import edu.fjut.clubactivity.activity.enums.ActivityAuditStatus;
 import edu.fjut.clubactivity.activity.enums.ActivityPhase;
+import edu.fjut.clubactivity.activity.enums.RegistrationStatus;
 import edu.fjut.clubactivity.activity.mapper.ActivityAuditMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityMapper;
+import edu.fjut.clubactivity.activity.mapper.ActivityRegistrationMapper;
 import edu.fjut.clubactivity.activity.service.ActivityService;
 import edu.fjut.clubactivity.activity.vo.ActivityVO;
 import edu.fjut.clubactivity.club.entity.Club;
@@ -34,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
+    private final ActivityRegistrationMapper registrations;
 
     private final ActivityMapper activityMapper;
     private final ActivityAuditMapper auditMapper;
@@ -46,13 +50,14 @@ public class ActivityServiceImpl implements ActivityService {
                            ActivityAuditMapper auditMapper,
                            ClubMapper clubMapper,
                            ClubService clubService,
-                           Clock businessClock, UserRoleService userRoleService) {
+                               Clock businessClock, UserRoleService userRoleService, ActivityRegistrationMapper registrations) {
         this.activityMapper = activityMapper;
         this.auditMapper = auditMapper;
         this.clubMapper = clubMapper;
         this.clubService = clubService;
         this.businessClock = businessClock;
         this.userRoleService = userRoleService;
+        this.registrations = registrations;
     }
 
     @Transactional
@@ -131,11 +136,49 @@ public class ActivityServiceImpl implements ActivityService {
 
     @Transactional
     @Override
+    public void cancel(long activityId, long leaderId, String reason) {
+        Activity activity = activityMapper.selectForUpdate(activityId);
+        if (activity == null) throw BusinessException.notFound("活动不存在");
+        clubService.requireLeader(activity.getClubId(), leaderId);
+        LocalDateTime now = LocalDateTime.now(businessClock);
+        if (!List.of(ActivityAuditStatus.PENDING.code(), ActivityAuditStatus.APPROVED.code()).contains(activity.getAuditStatus())
+                || !now.isBefore(activity.getStartAt())) {
+            throw BusinessException.badRequest("只能取消尚未开始的待审核或已通过活动");
+        }
+        activity.setAuditStatus(ActivityAuditStatus.CANCELLED.code());
+        activity.setCancelReason(reason.trim());
+        activity.setCancelledAt(now);
+        activity.setUpdatedAt(now);
+        activityMapper.updateById(activity);
+        registrations.update(null, Wrappers.<ActivityRegistration>lambdaUpdate().eq(ActivityRegistration::getActivityId, activityId)
+                .in(ActivityRegistration::getStatus, RegistrationStatus.REGISTERED.code(), RegistrationStatus.CHECKED_IN.code())
+                .set(ActivityRegistration::getStatus, RegistrationStatus.CANCELLED.code()).set(ActivityRegistration::getCancelledAt, now));
+    }
+
+    @Transactional
+    @Override
+    public void withdraw(long activityId, long leaderId) {
+        Activity activity = activityMapper.selectForUpdate(activityId);
+        if (activity == null) throw BusinessException.notFound("活动不存在");
+        clubService.requireLeader(activity.getClubId(), leaderId);
+        if (!ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())) {
+            throw BusinessException.badRequest("只有待审核活动可以撤回，请刷新状态");
+        }
+        int updated = activityMapper.update(null, Wrappers.<Activity>lambdaUpdate().eq(Activity::getId, activityId)
+                .eq(Activity::getAuditStatus, ActivityAuditStatus.PENDING.code())
+                .set(Activity::getAuditStatus, ActivityAuditStatus.DRAFT.code())
+                .set(Activity::getUpdatedAt, LocalDateTime.now(businessClock)));
+        if (updated == 0) throw BusinessException.badRequest("只有待审核活动可以撤回，请刷新状态");
+    }
+
+    @Transactional
+    @Override
     public void decide(long activityId, long adminId, ActivityAuditDTO request) {
         if (!userRoleService.hasRole(adminId, RoleCode.ADMIN)) {
             throw BusinessException.forbidden("只有管理员可以审核活动");
         }
-        Activity activity = requireActivity(activityId);
+        Activity activity = activityMapper.selectForUpdate(activityId);
+        if (activity == null) throw BusinessException.notFound("活动不存在");
         if (!ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有待审核活动可以审批");
         }
@@ -221,7 +264,7 @@ public class ActivityServiceImpl implements ActivityService {
     private void filterPhase(LambdaQueryWrapper<Activity> query, String phase, LocalDateTime now) {
         switch (phase) {
             case "ALL" -> { }
-            case "ACTIVE" -> query.ge(Activity::getEndAt, now);
+            case "ACTIVE" -> query.ne(Activity::getAuditStatus, ActivityAuditStatus.CANCELLED.code()).ge(Activity::getEndAt, now);
             case "NOT_OPEN" -> query.eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code())
                     .gt(Activity::getSignupStartAt, now);
             case "REGISTRATION_OPEN" -> query.eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code())
@@ -255,11 +298,13 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     private ActivityVO toResponse(Activity activity, Club club, LocalDateTime now) {
+        boolean canCancel = (ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())
+                || ActivityAuditStatus.APPROVED.code().equals(activity.getAuditStatus())) && now.isBefore(activity.getStartAt());
         return new ActivityVO(
                 activity.getId(), activity.getClubId(), club.getClubName(),
                 activity.getTitle(), activity.getDescription(), activity.getLocation(), activity.getCapacity(),
                 activity.getSignupStartAt(), activity.getSignupEndAt(), activity.getStartAt(), activity.getEndAt(),
-                activity.getAuditStatus(), calculatePhase(activity, now), activity.getRejectReason());
+                activity.getAuditStatus(), calculatePhase(activity, now), activity.getRejectReason(), activity.getCancelReason(), activity.getCancelledAt(), canCancel);
     }
 
     private String calculatePhase(Activity activity, LocalDateTime now) {

@@ -101,6 +101,36 @@ class LeaderActivityControllerTest {
                 .andExpect(jsonPath("$.code").value(403));
     }
 
+    @Test
+    void leaderCanWithdrawPendingThenEditAndResubmit() throws Exception {
+        String token = loginAndGetToken(leaderStudentNo);
+        mockMvc.perform(post("/api/leader/activities/" + activityId + "/submit").header("satoken", token)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/leader/activities/" + activityId + "/withdraw").header("satoken", token)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/leader/activities").header("satoken", token))
+                .andExpect(jsonPath("$.data.records[0].auditStatus").value("DRAFT"));
+        org.assertj.core.api.Assertions.assertThat(activityService.listPending(new edu.fjut.clubactivity.common.PageQuery(1, 100)).records())
+                .extracting("id").doesNotContain(activityId);
+        mockMvc.perform(put("/api/leader/activities/" + activityId).header("satoken", token).contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updatedRequest))).andExpect(status().isOk());
+        mockMvc.perform(post("/api/leader/activities/" + activityId + "/submit").header("satoken", token)).andExpect(status().isOk());
+    }
+
+    @Test
+    void withdrawalRequiresPendingStateLeaderRoleAndOwnership() throws Exception {
+        String path = "/api/leader/activities/" + activityId + "/withdraw";
+        mockMvc.perform(post(path)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(path).header("satoken", loginAndGetToken(studentStudentNo))).andExpect(status().isForbidden());
+        String token = loginAndGetToken(leaderStudentNo);
+        mockMvc.perform(post(path).header("satoken", token)).andExpect(status().isBadRequest());
+        long outsider = authService.register(new UserRegisterDTO("2026120951", "其他负责人", "Password123"));
+        long admin = userMapper.selectOne(Wrappers.<User>lambdaQuery().eq(User::getStudentNo, "admin")).getId();
+        clubService.create(new ClubAddDTO("撤回边界社团", "边界", outsider), admin);
+        mockMvc.perform(post("/api/leader/activities/" + activityId + "/submit").header("satoken", token)).andExpect(status().isOk());
+        mockMvc.perform(post(path).header("satoken", loginAndGetToken("2026120951"))).andExpect(status().isForbidden());
+        activityService.decide(activityId, admin, new ActivityAuditDTO(edu.fjut.clubactivity.common.enums.AuditDecision.APPROVE, null));
+        mockMvc.perform(post(path).header("satoken", token)).andExpect(status().isBadRequest());
+    }
+
     private String loginAndGetToken(String studentNo) throws Exception {
         String body = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

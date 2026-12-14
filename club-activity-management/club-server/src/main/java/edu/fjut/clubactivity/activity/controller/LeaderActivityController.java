@@ -2,6 +2,7 @@ package edu.fjut.clubactivity.activity.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
 import edu.fjut.clubactivity.activity.dto.ActivityAddDTO;
+import edu.fjut.clubactivity.activity.dto.ActivityCancelDTO;
 import edu.fjut.clubactivity.activity.service.ActivityService;
 import edu.fjut.clubactivity.activity.vo.ActivityVO;
 import edu.fjut.clubactivity.common.PageQuery;
@@ -56,6 +57,22 @@ public class LeaderActivityController {
                                     @Valid @RequestBody ActivityAddDTO request) {
         StpUtil.checkRole(RoleCode.LEADER.code());
         activityService.update(id, StpUtil.getLoginIdAsLong(), request);
+        return Result.success();
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Operation(summary = "取消尚未开始的待审或已通过活动，并取消其有效报名")
+    public Result<Void> cancel(@PathVariable @jakarta.validation.constraints.Positive long id, @Valid @RequestBody ActivityCancelDTO request) {
+        StpUtil.checkRole(RoleCode.LEADER.code());
+        activityService.cancel(id, StpUtil.getLoginIdAsLong(), request.reason());
+        return Result.success();
+    }
+
+    @PostMapping("/{id}/withdraw")
+    @Operation(summary = "撤回本人负责活动的待审核申请，恢复草稿")
+    public Result<Void> withdraw(@PathVariable @jakarta.validation.constraints.Positive long id) {
+        StpUtil.checkRole(RoleCode.LEADER.code());
+        activityService.withdraw(id, StpUtil.getLoginIdAsLong());
         return Result.success();
     }
 

@@ -12,7 +12,6 @@ import edu.fjut.clubactivity.club.enums.MemberStatus;
 import edu.fjut.clubactivity.club.mapper.ClubMapper;
 import edu.fjut.clubactivity.club.mapper.ClubMemberMapper;
 import edu.fjut.clubactivity.club.mapper.JoinApplicationMapper;
-import edu.fjut.clubactivity.club.service.ClubService;
 import edu.fjut.clubactivity.club.service.JoinApplicationService;
 import edu.fjut.clubactivity.club.vo.JoinApplicationVO;
 import edu.fjut.clubactivity.common.BusinessException;
@@ -38,27 +37,27 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
     private final ClubMemberMapper memberMapper;
     private final ClubMapper clubMapper;
     private final UserMapper userMapper;
-    private final ClubService clubService;
     private final Clock businessClock;
 
     public JoinApplicationServiceImpl(JoinApplicationMapper applicationMapper,
                                   ClubMemberMapper memberMapper,
                                   ClubMapper clubMapper,
                                   UserMapper userMapper,
-                                  ClubService clubService,
                                   Clock businessClock) {
         this.applicationMapper = applicationMapper;
         this.memberMapper = memberMapper;
         this.clubMapper = clubMapper;
         this.userMapper = userMapper;
-        this.clubService = clubService;
         this.businessClock = businessClock;
     }
 
     @Transactional
     @Override
     public long apply(long clubId, long userId, String reason) {
-        clubService.detail(clubId);
+        Club club = clubMapper.selectForUpdate(clubId);
+        if (club == null || !ClubStatus.ACTIVE.code().equals(club.getStatus())) {
+            throw BusinessException.notFound("社团不存在或已停用");
+        }
         Long memberCount = memberMapper.selectCount(Wrappers.<ClubMember>lambdaQuery()
                 .eq(ClubMember::getClubId, clubId)
                 .eq(ClubMember::getUserId, userId)
@@ -95,7 +94,11 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         if (application == null) {
             throw BusinessException.notFound("入社申请不存在");
         }
-        clubService.requireLeader(application.getClubId(), leaderId);
+        Club currentClub = clubMapper.selectForUpdate(application.getClubId());
+        if (currentClub == null || !ClubStatus.ACTIVE.code().equals(currentClub.getStatus())) {
+            throw BusinessException.notFound("社团不存在或已停用");
+        }
+        if (currentClub.getLeaderUserId() != leaderId) throw BusinessException.forbidden("只能管理自己负责的社团");
         if (!JoinApplicationStatus.PENDING.code().equals(application.getStatus())) {
             throw BusinessException.badRequest("该申请已经处理");
         }
@@ -143,12 +146,15 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
     private void activateMembership(long clubId, long userId) {
         ClubMember member = memberMapper.selectOne(Wrappers.<ClubMember>lambdaQuery()
                 .eq(ClubMember::getClubId, clubId)
-                .eq(ClubMember::getUserId, userId));
+                .eq(ClubMember::getUserId, userId).last("for update"));
         if (member == null) {
             member = new ClubMember();
             member.setClubId(clubId);
             member.setUserId(userId);
+        }
+        if (!MemberStatus.ACTIVE.code().equals(member.getStatus())) {
             member.setMemberRole(MemberRole.MEMBER.code());
+            member.setJoinedAt(LocalDateTime.now(businessClock));
         }
         member.setStatus(MemberStatus.ACTIVE.code());
         if (member.getId() == null) {

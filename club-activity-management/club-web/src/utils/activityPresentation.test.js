@@ -46,6 +46,8 @@ describe('activity presentation', () => {
   })
 
   it('allows registration only while registration is open', () => {
+    expect(filterActivitiesByPhase([{ id: 6, phase: 'CANCELLED' }], 'ACTIVE')).toEqual([])
+    expect(activityPhaseLabel('CANCELLED')).toBe('已取消')
     expect(registrationActionForPhase('NOT_OPEN'))
       .toEqual({ label: '报名未开始', disabled: true })
     expect(registrationActionForPhase('REGISTRATION_OPEN'))

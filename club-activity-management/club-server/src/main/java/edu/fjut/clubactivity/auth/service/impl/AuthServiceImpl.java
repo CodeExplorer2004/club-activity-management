@@ -70,8 +70,10 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional
     public UserLoginVO login(UserLoginDTO request) {
-        User user = findByStudentNo(request.studentNo().trim());
+        // 校验密码到创建会话期间持有用户行锁，与改密串行，防止旧密码在注销后补建会话。
+        User user = userMapper.selectByStudentNoForUpdate(request.studentNo().trim());
         if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             // 不区分账号不存在和密码错误，避免向外泄露有效账号信息。
             throw BusinessException.badRequest("学号或密码错误");
