@@ -6,6 +6,7 @@ import { usePagedOptions } from '../../composables/usePagedOptions'
 import ListPagination from '../../components/ListPagination.vue'
 
 const props = defineProps({ admin: Boolean })
+// 反馈查询：admin 为 true 时使用管理员接口和全部活动，否则使用负责人接口和本人负责社团的活动。
 const activityId = ref(null)
 const { options: activities, loading: optionsLoading, hasMore, search: searchActivities, more } = usePagedOptions((params) =>
   props.admin ? activityApi.list({ ...params, phase: 'ALL' }) : activityApi.leaderList({ ...params, phase: 'ALL' }))
@@ -14,7 +15,9 @@ const { records: reviews, responseData, total, page, size, loading, load } = use
   return props.admin ? activityApi.adminFeedback(activityId.value, params) : activityApi.leaderFeedback(activityId.value, params)
 })
 const averageLabel = computed(() => responseData.value?.averageScore == null ? '暂无评价' : `${Number(responseData.value.averageScore).toFixed(2)} / 5`)
+// 切换活动时先清空旧评价与平均分，再加载新活动数据。
 watch(activityId, () => { reviews.value = []; responseData.value = null; total.value = 0; page.value = 1; load() })
+// 角色视图切换时清空已选活动并重新加载可选活动列表。
 watch(() => props.admin, () => { activityId.value = null; searchActivities() })
 onMounted(() => searchActivities())
 </script>

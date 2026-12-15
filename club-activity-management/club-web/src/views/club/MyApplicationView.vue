@@ -4,6 +4,7 @@ import { clubApi } from '../../api/club'
 import { usePagedList } from '../../composables/usePagedList'
 import ListPagination from '../../components/ListPagination.vue'
 
+// 我的入社申请：分页展示本人提交的申请及审批状态与理由。
 const statusNames = { PENDING: '待审核', APPROVED: '已通过', REJECTED: '已驳回' }
 const { records: applications, total, page, size, loading, load } = usePagedList(clubApi.myApplications)
 onMounted(load)

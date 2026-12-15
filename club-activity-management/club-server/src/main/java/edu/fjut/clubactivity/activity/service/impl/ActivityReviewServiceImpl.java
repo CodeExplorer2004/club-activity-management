@@ -54,12 +54,14 @@ public class ActivityReviewServiceImpl implements ActivityReviewService {
         this.clubs = clubs;
     }
 
+    /** 分页查询用户自己提交的活动评价，按提交时间倒序。 */
     @Override
     public PageResult<ActivityReviewVO> listForUser(long userId, PageQuery page) {
         return toResponses(PageResult.from(reviewMapper.selectPage(page.toPage(), Wrappers.<ActivityReview>lambdaQuery()
                 .eq(ActivityReview::getUserId, userId).orderByDesc(ActivityReview::getCreatedAt).orderByDesc(ActivityReview::getId))));
     }
 
+    /** 社团负责人查看本社团活动的评价反馈；先校验社团归属，避免越权读取其他社团数据。 */
     @Override
     @Transactional(readOnly = true)
     public ActivityFeedbackVO feedbackForLeader(long activityId, long leaderId, PageQuery page) {
@@ -68,6 +70,7 @@ public class ActivityReviewServiceImpl implements ActivityReviewService {
         return feedback(activityId, page);
     }
 
+    /** 管理员查看任意活动的评价反馈。 */
     @Override
     @Transactional(readOnly = true)
     public ActivityFeedbackVO feedbackForAdmin(long activityId, PageQuery page) {
@@ -91,6 +94,7 @@ public class ActivityReviewServiceImpl implements ActivityReviewService {
                 review.getScore(), review.getReviewContent(), review.getCreatedAt()));
     }
 
+    /** 提交活动评价；需同时满足活动已结束、本人已签到、未重复评价，唯一约束冲突时转为业务错误。 */
     @Transactional
     @Override
     public long review(long activityId, long userId, int score, String content) {

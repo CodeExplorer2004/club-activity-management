@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 负责人入社审批接口，仅可查看和审批本人负责社团的申请。 */
 @Tag(name = "负责人-入社审批", description = "需要 LEADER 角色，仅处理本人负责社团的申请")
 @SecurityRequirement(name = "satoken")
 @Validated
@@ -36,6 +37,7 @@ public class LeaderJoinApplicationController {
         this.applicationService = applicationService;
     }
 
+    /** 分页查询本人负责社团收到的入社申请。 */
     @GetMapping
     @Operation(summary = "获取所负责社团的入社申请")
     public Result<PageResult<JoinApplicationVO>> list(@Valid @ModelAttribute PageQuery page) {
@@ -43,6 +45,7 @@ public class LeaderJoinApplicationController {
         return Result.success(applicationService.listForLeader(StpUtil.getLoginIdAsLong(), page));
     }
 
+    /** 对待审批入社申请给出通过或驳回结论，通过后学生成为社团成员。 */
     @PatchMapping("/{id}")
     @Operation(summary = "审批入社申请")
     public Result<Void> decide(@Parameter(description = "入社申请 ID", example = "1") @PathVariable @Positive long id,

@@ -56,6 +56,11 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
         this.businessClock = businessClock;
     }
 
+    /**
+     * 学生报名活动。
+     * 先锁活动行再检查容量，避免并发报名超卖；已取消的旧记录复用同一行，防止一人多条记录，
+     * 复用更新带原状态条件，状态已变化时要求刷新重试。
+     */
     @Transactional
     @Override
     public long register(long activityId, long userId) {
@@ -107,6 +112,7 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
         return existing.getId();
     }
 
+    /** 取消本人有效报名；先锁活动行再锁报名行，与签到、报名保持一致的加锁顺序。 */
     @Transactional
     @Override
     public void cancel(long registrationId, long userId) {
@@ -131,6 +137,7 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
         if (updated == 0) throw BusinessException.badRequest("报名状态已经变化，请刷新后重试");
     }
 
+    /** 分页查询用户的全部报名记录（含已取消），按报名时间倒序。 */
     @Override
     public PageResult<ActivityRegistrationVO> listForUser(long userId, PageQuery page) {
         var query = Wrappers.<ActivityRegistration>lambdaQuery()
@@ -139,6 +146,7 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
         return toResponses(PageResult.from(registrationMapper.selectPage(page.toPage(), query)));
     }
 
+    /** 负责人查看本社团活动的报名名单（排除已取消），供签到操作使用。 */
     @Override
     public PageResult<ActivityRegistrationVO> listForActivity(long activityId, long leaderId, PageQuery page) {
         Activity activity = activityService.requireActivity(activityId);
@@ -150,6 +158,7 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
         return toResponses(PageResult.from(registrationMapper.selectPage(page.toPage(), query)));
     }
 
+    /** 按主键取报名记录，不存在时抛出业务异常。 */
     @Override
     public ActivityRegistration requireRegistration(long registrationId) {
         ActivityRegistration registration = registrationMapper.selectById(registrationId);
@@ -160,6 +169,7 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
     }
 
     private PageResult<ActivityRegistrationVO> toResponses(PageResult<ActivityRegistration> page) {
+        // canReview 由当前状态、活动结束时间与是否已评价实时推导，不落库。
         if (page.records().isEmpty()) return new PageResult<>(List.of(), page.total(), page.page(), page.size());
         var activityIds = page.records().stream().map(ActivityRegistration::getActivityId).distinct().toList();
         var userIds = page.records().stream().map(ActivityRegistration::getUserId).distinct().toList();

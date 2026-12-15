@@ -10,6 +10,7 @@ import { activityApi } from '../../api/activity'
 
 const { submitting, run } = useSubmission()
 
+// 管理员活动审核：通过无需理由，驳回必须填写 1 到 500 字理由，取消弹窗不提交请求。
 const { records: activities, total, page, size, loading, load } = usePagedList(activityApi.pending)
 
 async function decide(row, decision) {

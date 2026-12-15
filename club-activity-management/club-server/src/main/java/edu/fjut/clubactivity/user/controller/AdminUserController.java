@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 管理员用户查询接口，用于选择社团负责人等管理操作。 */
 @Tag(name = "管理员-用户查询", description = "需要 ADMIN 角色")
 @SecurityRequirement(name = "satoken")
 @Validated
@@ -32,6 +33,7 @@ public class AdminUserController {
         this.userQueryService = userQueryService;
     }
 
+    /** 按学号或姓名关键字分页搜索用户，关键字为空时返回全部用户。 */
     @GetMapping
     @Operation(summary = "按学号或姓名查询用户")
     public Result<PageResult<UserSummaryVO>> search(
@@ -41,6 +43,7 @@ public class AdminUserController {
         StpUtil.checkRole(RoleCode.ADMIN.code());
         return Result.success(userQueryService.search(keyword, page));
     }
+    /** 分页查询已启用且仍具备学生角色的用户，作为社团负责人候选人。 */
     @GetMapping("/leader-candidates")
     @Operation(summary = "查询已启用的学生负责人候选人")
     public Result<PageResult<UserSummaryVO>> leaderCandidates(

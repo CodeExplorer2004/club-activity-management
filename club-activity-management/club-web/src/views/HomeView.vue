@@ -3,6 +3,7 @@ import { Role } from '../constants/business'
 
 import { session } from '../stores/session'
 
+// 首页展示角色说明与当前账号信息；管理员刚调整角色后需要重新登录以刷新权限。
 const roleNames = {
   STUDENT: '普通学生',
   LEADER: '社团负责人',

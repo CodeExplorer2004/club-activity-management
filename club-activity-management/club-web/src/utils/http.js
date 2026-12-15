@@ -1,6 +1,10 @@
 import axios from 'axios'
 import { session } from '../stores/session'
 
+/**
+ * 创建 axios 客户端：请求自动附带 satoken 头，业务码非 0 时按失败处理，
+ * 401 或 11011 统一清空登录态并跳转登录页。
+ */
 export function createHttpClient(sessionStore, onUnauthorized) {
   const client = axios.create({
     baseURL: '/api',

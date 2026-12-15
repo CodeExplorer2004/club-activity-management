@@ -30,12 +30,14 @@ public class ClubController {
         this.clubService = clubService;
     }
 
+    /** 分页查询已启用的社团，不返回负责人个人身份信息。 */
     @GetMapping
     @Operation(summary = "获取社团列表")
     public Result<PageResult<ClubVO>> list(@Valid @ModelAttribute PageQuery page) {
         return Result.success(clubService.listPublished(page));
     }
 
+    /** 查询已启用社团详情，停用或不存在时按未找到处理。 */
     @GetMapping("/{id}")
     @Operation(summary = "获取社团详情")
     public Result<ClubVO> detail(@Parameter(description = "社团 ID", example = "1") @PathVariable @Positive long id) {

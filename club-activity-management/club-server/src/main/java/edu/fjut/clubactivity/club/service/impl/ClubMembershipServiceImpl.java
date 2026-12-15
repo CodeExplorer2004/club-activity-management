@@ -35,6 +35,7 @@ public class ClubMembershipServiceImpl implements ClubMembershipService {
         this.clubService = clubService;
     }
 
+    /** 成员退出社团；锁社团行串行化退出与负责人交接，防止负责人离场时社团失去负责人。 */
     @Override
     @Transactional
     public void leave(long clubId, long userId) {
@@ -47,6 +48,7 @@ public class ClubMembershipServiceImpl implements ClubMembershipService {
         if (updated == 0) throw BusinessException.badRequest("当前不是该社团的有效成员");
     }
 
+    /** 负责人移除本社团有效成员；负责人本人不可被移除，需先由管理员交接。 */
     @Override
     @Transactional
     public void remove(long clubId, long leaderId, long userId) {
@@ -60,6 +62,7 @@ public class ClubMembershipServiceImpl implements ClubMembershipService {
         if (updated == 0) throw BusinessException.badRequest("该用户不是本社团的有效成员");
     }
 
+    /** 负责人分页查看本社团有效成员，按加入时间倒序，并批量补齐成员用户信息。 */
     @Override
     public PageResult<ClubMemberVO> listForLeader(long clubId, long leaderId, PageQuery query) {
         clubService.requireLeader(clubId, leaderId);
@@ -75,6 +78,7 @@ public class ClubMembershipServiceImpl implements ClubMembershipService {
         });
     }
 
+    /** 分页查询用户加入的有效社团；通过 exists 条件排除已停用社团，避免展示失效社团。 */
     @Override
     public PageResult<MyClubVO> listForUser(long userId, PageQuery query) {
         var page = PageResult.from(members.selectPage(query.toPage(), Wrappers.<ClubMember>lambdaQuery()

@@ -17,6 +17,7 @@ const dialogVisible = ref(false)
 const selectedClub = ref(null)
 const reason = ref('')
 
+// 社团广场：公开浏览已启用社团，未登录点击申请时提示先登录。
 function openApply(club) {
   if (!session.state.token) {
     ElMessage.warning('请先登录')

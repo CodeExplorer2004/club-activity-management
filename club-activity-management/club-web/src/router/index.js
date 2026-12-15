@@ -24,6 +24,7 @@ const ProfileView = () => import('../views/user/ProfileView.vue')
 
 const router = createRouter({
   history: createWebHistory(),
+  // meta.public 表示无需登录；meta.roles 为空表示任意登录角色可访问，只做体验层限制，真正校验在后端。
   routes: [
     { path: '/login', component: LoginView, meta: { public: true } },
     { path: '/register', component: RegisterView, meta: { public: true } },
@@ -54,6 +55,7 @@ const router = createRouter({
   ],
 })
 
+// 全局前置守卫：未登录跳转登录页并记录原地址，角色不匹配时回到首页。
 router.beforeEach((to) => {
   const needsLogin = !to.meta.public
   if (needsLogin && !session.state.token) {

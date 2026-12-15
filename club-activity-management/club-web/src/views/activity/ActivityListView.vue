@@ -15,6 +15,7 @@ import {
 
 const { submitting, run } = useSubmission()
 
+// 活动广场：按阶段筛选已发布活动；未登录用户也看到列表，点击报名时才提示登录。
 const { records: activities, total, page, size, loading, load, search } = usePagedList((params) => activityApi.list({ ...params, phase: phaseFilter.value }))
 const phaseFilter = ref('ACTIVE')
 const phaseFilters = [
@@ -27,6 +28,7 @@ const phaseFilters = [
   { value: ActivityPhase.FINISHED, label: '已结束' },
 ]
 
+// 报名成功后重新加载列表，使名额与阶段展示保持最新。
 async function register(activity) {
   return run(async () => {
     if (registrationActionForPhase(activity.phase).disabled) return

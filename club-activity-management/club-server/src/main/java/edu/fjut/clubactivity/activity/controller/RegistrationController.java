@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 学生活动报名接口，所有操作限定为当前登录学生本人。 */
 @Tag(name = "学生-活动报名", description = "需要 STUDENT 角色")
 @SecurityRequirement(name = "satoken")
 @RestController
@@ -30,6 +31,7 @@ public class RegistrationController {
         this.registrationService = registrationService;
     }
 
+    /** 报名参加已发布且处于报名期的活动，返回报名记录 ID。 */
     @PostMapping("/api/activities/{activityId}/registrations")
     @Operation(summary = "报名参加活动")
     public Result<ActivityRegistrationAddVO> register(@Parameter(description = "活动 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long activityId) {
@@ -38,6 +40,7 @@ public class RegistrationController {
         return Result.success(new ActivityRegistrationAddVO(id));
     }
 
+    /** 取消本人的报名记录，仅允许活动开始前操作。 */
     @PatchMapping("/api/registrations/{registrationId}/cancel")
     @Operation(summary = "取消活动报名")
     public Result<Void> cancel(@Parameter(description = "报名记录 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long registrationId) {
@@ -46,6 +49,7 @@ public class RegistrationController {
         return Result.success();
     }
 
+    /** 分页查询当前学生自己的全部报名记录。 */
     @GetMapping("/api/me/registrations")
     @Operation(summary = "获取我的活动报名")
     public Result<PageResult<ActivityRegistrationVO>> mine(@Valid PageQuery page) {

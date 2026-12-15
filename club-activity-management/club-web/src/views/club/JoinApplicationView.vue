@@ -10,6 +10,7 @@ import { clubApi } from '../../api/club'
 
 const { submitting, run } = useSubmission()
 
+// 负责人入社审批：仅待审申请显示操作按钮，驳回必须填写 1 到 500 字理由，取消弹窗不提交请求。
 const { records: applications, total, page, size, loading, load } = usePagedList(clubApi.leaderApplications)
 
 async function decide(row, decision) {

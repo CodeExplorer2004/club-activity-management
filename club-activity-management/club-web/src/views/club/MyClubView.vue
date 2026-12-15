@@ -8,6 +8,7 @@ import { useSubmission } from '../../composables/useSubmission'
 
 const { records: clubs, total, page, size, loading, load, search } = usePagedList(clubApi.myClubs)
 const { submitting, run } = useSubmission()
+// 普通成员退出社团需二次确认，退出后回到第一页刷新列表。
 async function leaveClub(row) {
   return run(async () => {
     try { await ElMessageBox.confirm(`确定退出“${row.name}”吗？活动报名不受影响，再次入社需重新申请。`, '退出社团', { type: 'warning' }) }

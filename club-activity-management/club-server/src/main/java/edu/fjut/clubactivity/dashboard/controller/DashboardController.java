@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 管理员数据统计接口，仅返回汇总数字与排行榜。 */
 @Tag(name = "管理员-数据统计", description = "需要 ADMIN 角色")
 @SecurityRequirement(name = "satoken")
 @RestController
@@ -24,6 +25,7 @@ public class DashboardController {
         this.dashboardService = dashboardService;
     }
 
+    /** 获取管理端统计概览：各状态计数与社团活动数排行。 */
     @GetMapping
     @Operation(summary = "获取管理端统计概览")
     public Result<DashboardVO> summary() {

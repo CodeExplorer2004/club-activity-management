@@ -51,6 +51,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         this.businessClock = businessClock;
     }
 
+    /** 学生申请加入启用中的社团；锁社团行串行检查成员与待审申请，唯一约束兜底并发重复提交。 */
     @Transactional
     @Override
     public long apply(long clubId, long userId, String reason) {
@@ -87,6 +88,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         return application.getId();
     }
 
+    /** 负责人审批入团申请；锁社团行后以状态条件更新，通过时激活成员关系，防止重复处理。 */
     @Transactional
     @Override
     public void decide(long applicationId, long leaderId, JoinApplicationAuditDTO request) {
@@ -125,6 +127,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         }
     }
 
+    /** 负责人分页查询自己负责社团的全部入团申请；通过 exists 子查询限定社团范围。 */
     @Override
     public PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query) {
         var filter = Wrappers.<JoinApplication>lambdaQuery()
@@ -136,6 +139,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         return toResponses(PageResult.from(applicationMapper.selectPage(query.toPage(), filter)));
     }
 
+    /** 分页查询用户自己提交的入团申请。 */
     @Override
     public PageResult<JoinApplicationVO> listForUser(long userId, PageQuery query) {
         return toResponses(PageResult.from(applicationMapper.selectPage(query.toPage(), Wrappers.<JoinApplication>lambdaQuery()
@@ -144,6 +148,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
     }
 
     private void activateMembership(long clubId, long userId) {
+        // 锁已有成员行，复用此前退出留下的记录，避免同一(社团,用户)出现多条成员行。
         ClubMember member = memberMapper.selectOne(Wrappers.<ClubMember>lambdaQuery()
                 .eq(ClubMember::getClubId, clubId)
                 .eq(ClubMember::getUserId, userId).last("for update"));

@@ -1,5 +1,6 @@
 import { http } from '../utils/http'
 
+// 社团、成员与入社申请接口，按角色拆分公开浏览、学生、负责人和管理员路径。
 export const clubApi = {
   myClubs: (params) => http.get('/me/clubs', { params }),
   leave: (clubId) => http.delete(`/me/clubs/${clubId}/membership`),

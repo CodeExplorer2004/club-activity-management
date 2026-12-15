@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 活动公开浏览接口，仅返回已发布的活动，不要求登录。 */
 @Tag(name = "活动浏览", description = "公开浏览审核通过的活动")
 @RestController
 @RequestMapping("/api/activities")
@@ -26,12 +27,14 @@ public class ActivityController {
         this.activityService = activityService;
     }
 
+    /** 分页查询已发布活动，phase 可按活动阶段筛选，非法值由服务层校验。 */
     @GetMapping
     @Operation(summary = "获取已发布活动列表")
     public Result<PageResult<ActivityVO>> list(@Valid PageQuery page, @RequestParam(defaultValue = "ALL") String phase) {
         return Result.success(activityService.listPublished(page, phase));
     }
 
+    /** 查询单个已发布活动详情，未发布的活动按不存在处理。 */
     @GetMapping("/{id}")
     @Operation(summary = "获取已发布活动详情")
     public Result<ActivityVO> detail(@Parameter(description = "活动 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long id) {

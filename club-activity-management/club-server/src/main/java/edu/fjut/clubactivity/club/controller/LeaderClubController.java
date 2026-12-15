@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 负责人社团查询与成员管理接口，服务层校验社团归属当前负责人。 */
 @Tag(name = "负责人-社团查询")
 @SecurityRequirement(name = "satoken")
 @Validated
@@ -36,6 +37,7 @@ public class LeaderClubController {
         this.memberships = memberships;
     }
 
+    /** 移除本人负责社团中的普通成员，不能移除负责人本人。 */
     @DeleteMapping("/{clubId}/members/{userId}")
     @Operation(summary = "移除本人负责社团的普通成员")
     public Result<Void> remove(@PathVariable @Positive long clubId, @PathVariable @Positive long userId) {
@@ -44,6 +46,7 @@ public class LeaderClubController {
         return Result.success();
     }
 
+    /** 分页查询指定社团的有效成员，含学生学号与姓名。 */
     @GetMapping("/{clubId}/members")
     @Operation(summary = "分页查看本人负责社团的有效成员")
     public Result<PageResult<ClubMemberVO>> members(@PathVariable @Positive long clubId,
@@ -52,6 +55,7 @@ public class LeaderClubController {
         return Result.success(memberships.listForLeader(clubId, StpUtil.getLoginIdAsLong(), page));
     }
 
+    /** 分页查询本人负责的已启用社团，可按名称关键字模糊筛选。 */
     @GetMapping
     @Operation(summary = "分页查询本人负责的已启用社团")
     public Result<PageResult<ClubVO>> list(@Valid @ModelAttribute PageQuery page,

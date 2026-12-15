@@ -41,6 +41,11 @@ public class AttendanceServiceImpl implements AttendanceService {
         this.activityMapper = activityMapper;
     }
 
+    /**
+     * 为有效报名记录签到。
+     * 先锁活动行再锁报名行以统一并发下的加锁顺序；只有审核通过且活动进行期间可签到，
+     * 报名状态更新带原状态条件，影响行数为 0 说明状态已并发变化，回滚整个事务。
+     */
     @Transactional
     @Override
     public void checkIn(long registrationId, long leaderId) {

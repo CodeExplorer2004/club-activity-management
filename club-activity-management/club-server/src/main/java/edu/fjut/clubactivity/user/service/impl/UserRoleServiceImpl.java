@@ -20,11 +20,13 @@ public class UserRoleServiceImpl implements UserRoleService {
         this.userRoleMapper = userRoleMapper;
     }
 
+    /** 判断用户是否拥有指定角色。 */
     @Override
     public boolean hasRole(long userId, RoleCode role) {
         return userRoleMapper.countRole(userId, role.code()) > 0;
     }
 
+    /** 撤销用户指定角色关系。 */
     @Override
     public void revoke(long userId, RoleCode role) {
         userRoleMapper.delete(Wrappers.<UserRole>lambdaQuery().eq(UserRole::getUserId, userId)
@@ -37,6 +39,7 @@ public class UserRoleServiceImpl implements UserRoleService {
         return role;
     }
 
+    /** 幂等授予角色；并发插入触发唯一约束时视为已存在而忽略。 */
     @Override
     public void grantIfAbsent(long userId, RoleCode code) {
         if (hasRole(userId, code)) return;

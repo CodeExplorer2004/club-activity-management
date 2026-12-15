@@ -8,12 +8,20 @@ import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
 
 public interface ClubService {
+    /** 管理员创建社团；同时创建者成为社团负责人。 */
     long create(ClubAddDTO request, long adminId);
+    /** 管理员修改社团信息。 */
     void update(long clubId, ClubUpdateDTO request);
+    /** 管理员交接社团负责人；同步角色与待审申请，并按主键顺序锁双方用户行避免死锁。 */
     void transferLeader(long clubId, long nextLeaderId, long adminId);
+    /** 分页查询已启用社团（公开列表）。 */
     PageResult<ClubVO> listPublished(PageQuery query);
+    /** 管理员分页查询全部社团。 */
     PageResult<AdminClubVO> listForAdmin(PageQuery query);
+    /** 负责人分页查询自己负责的社团，可按关键词过滤。 */
     PageResult<ClubVO> listForLeader(long leaderId, PageQuery query, String keyword);
+    /** 查看社团详情。 */
     ClubVO detail(long clubId);
+    /** 校验用户是否为该社团负责人，否则抛出权限业务异常。 */
     void requireLeader(long clubId, long userId);
 }

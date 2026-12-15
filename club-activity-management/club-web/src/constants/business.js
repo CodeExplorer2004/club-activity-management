@@ -1,3 +1,4 @@
+// 与后端一致的业务编码常量，展示文案由页面映射表转换，不直接拼接。
 export const Role = Object.freeze({ STUDENT: 'STUDENT', LEADER: 'LEADER', ADMIN: 'ADMIN' })
 export const roleNames = Object.freeze({ STUDENT: '普通学生', LEADER: '社团负责人', ADMIN: '系统管理员' })
 export const Decision = Object.freeze({ APPROVE: 'APPROVE', REJECT: 'REJECT' })

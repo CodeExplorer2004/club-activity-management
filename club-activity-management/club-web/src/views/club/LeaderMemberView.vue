@@ -9,11 +9,13 @@ import { useSubmission } from '../../composables/useSubmission'
 
 const clubId = ref(null)
 const { submitting, run } = useSubmission()
+// 成员列表依赖已选社团：未选社团时返回空分页，切换社团时清空旧成员并重新加载。
 const { options: clubs, loading: clubsLoading, hasMore, search: searchClubs, more } = usePagedOptions(clubApi.leaderList)
 const { records: members, total, page, size, loading, load, search } = usePagedList((params) => clubId.value
   ? clubApi.members(clubId.value, params) : Promise.resolve({ data: { records: [], total: 0 } }))
 watch(clubId, () => { members.value = []; total.value = 0; page.value = 1; load() })
 onMounted(() => searchClubs())
+// 移除前记住发起操作时的社团 ID，避免确认弹窗期间用户切换社团导致移错人。
 async function removeMember(row) {
   const requestedClub = clubId.value
   return run(async () => {

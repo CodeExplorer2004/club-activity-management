@@ -9,8 +9,15 @@ import edu.fjut.clubactivity.common.PageResult;
 /** ActivityReview 业务契约；实现位于 impl 包。 */
 public interface ActivityReviewService {
 
+    /** 提交活动评价（1-5 分）；仅活动已结束、本人已签到且未评价过时可提交。 */
     long review(long activityId, long userId, int score, String content);
+
+    /** 分页查询用户自己提交过的活动评价。 */
     PageResult<ActivityReviewVO> listForUser(long userId, PageQuery page);
+
+    /** 社团负责人查看本社团活动的评价与平均分；校验社团归属。 */
     ActivityFeedbackVO feedbackForLeader(long activityId, long leaderId, PageQuery page);
+
+    /** 管理员查看任意活动的评价与平均分。 */
     ActivityFeedbackVO feedbackForAdmin(long activityId, PageQuery page);
 }

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 负责人报名名单与签到接口，仅可操作本人负责社团的活动。 */
 @Tag(name = "负责人-报名与签到", description = "需要 LEADER 角色，仅管理本人负责社团的活动")
 @SecurityRequirement(name = "satoken")
 @RestController
@@ -32,6 +33,7 @@ public class LeaderAttendanceController {
         this.attendanceService = attendanceService;
     }
 
+    /** 分页查询指定活动的报名名单，服务层会校验活动归属当前负责人。 */
     @GetMapping("/api/leader/activities/{activityId}/registrations")
     @Operation(summary = "获取活动报名名单")
     public Result<PageResult<ActivityRegistrationVO>> registrations(@Parameter(description = "活动 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long activityId, @Valid PageQuery page) {
@@ -40,6 +42,7 @@ public class LeaderAttendanceController {
                 activityId, StpUtil.getLoginIdAsLong(), page));
     }
 
+    /** 为指定报名记录签到，仅活动进行期间且活动归属本人时允许。 */
     @PatchMapping("/api/leader/registrations/{registrationId}/check-in")
     @Operation(summary = "为报名学生签到")
     public Result<Void> checkIn(@Parameter(description = "报名记录 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long registrationId) {

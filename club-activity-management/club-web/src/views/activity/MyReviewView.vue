@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { activityApi } from '../../api/activity'
 import { usePagedList } from '../../composables/usePagedList'
 import ListPagination from '../../components/ListPagination.vue'
+// 我的评价：分页展示本人已提交的评价，评价提交后不可修改。
 const { records: reviews, total, page, size, loading, load } = usePagedList(activityApi.myReviews)
 onMounted(load)
 </script>

@@ -11,6 +11,7 @@ const route = useRoute()
 const loading = ref(false)
 const form = reactive({ studentNo: '', password: '' })
 
+// 登录后只接受站内相对路径作为回跳地址，拒绝 // 开头的外部地址，避免开放重定向。
 async function submit() {
   if (loading.value) return
   const validationError = validateForm('login', form)
@@ -20,6 +21,7 @@ async function submit() {
     const response = await http.post('/auth/login', form)
     session.login(response.data.tokenValue, response.data.user)
     ElMessage.success('登录成功')
+    // route.query.redirect 来自 URL 查询参数，仅当它是站内路径时回跳，否则进入首页。
     router.push(typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//') ? route.query.redirect : '/')
   } catch (error) {
     ElMessage.error(error.response?.data?.message || '登录失败')

@@ -13,6 +13,7 @@ const activityId = ref(null)
 const initialActivity = ref(null)
 const activitiesLoaded = ref(false)
 const hasInProgressActivity = ref(false)
+// 记录当前报名名单对应的活动 ID，避免切换活动后旧名单还能触发签到。
 const loadedActivityId = ref(null)
 const { submitting, run } = useSubmission()
 const { options: activities, loading: activityLoading, hasMore: moreActivities, search: searchActivities, more: loadMoreActivities } = usePagedOptions(activityApi.leaderList)
@@ -34,6 +35,7 @@ watch(activityId, () => {
   loadRegistrations()
 })
 
+// 初次加载时优先选中一个进行中的活动（额外请求 size=1），没有时仅提示但不能签到。
 async function loadActivities() {
   await searchActivities()
   try {
@@ -48,6 +50,7 @@ async function loadActivities() {
   } catch (error) { ElMessage.error(error.response?.data?.message || '加载活动失败') }
 }
 
+// 签到前再次确认名单属于当前活动且活动正在进行，防止界面滞后导致误操作。
 async function checkIn(row) {
   if (loadedActivityId.value !== activityId.value) { ElMessage.warning('请先重新加载当前活动的报名名单'); return }
   if (selectedActivity.value?.phase !== ActivityPhase.IN_PROGRESS) { ElMessage.warning('只能在活动进行期间签到'); return }

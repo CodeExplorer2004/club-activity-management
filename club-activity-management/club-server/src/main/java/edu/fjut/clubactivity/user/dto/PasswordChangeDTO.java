@@ -1,6 +1,7 @@
 package edu.fjut.clubactivity.user.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+/** 修改密码请求，新密码须为 8 到 32 位且同时包含字母和数字。 */
 public record PasswordChangeDTO(
         @NotBlank(message = "原密码不能为空") String oldPassword,
         @NotBlank(message = "新密码不能为空")

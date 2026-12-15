@@ -12,6 +12,7 @@ import { registrationStatusLabel } from '../../utils/activityPresentation'
 
 const { submitting, run } = useSubmission()
 
+// 我的活动：展示本人报名记录，可取消报名或对已结束活动提交一次评价。
 const { records: registrations, total, page, size, loading, load } = usePagedList(activityApi.myRegistrations)
 const reviewVisible = ref(false)
 const selected = ref(null)
@@ -25,6 +26,7 @@ async function cancel(row) {
   })
 }
 
+// 打开评价弹窗时重置评分与内容，避免沿用上一条记录输入。
 function openReview(row) {
   selected.value = row
   review.score = 5
@@ -32,6 +34,7 @@ function openReview(row) {
   reviewVisible.value = true
 }
 
+// 提交前先做前端校验，成功后关闭弹窗并刷新报名列表以更新 canReview 状态。
 async function submitReview() {
   const validationError = validateForm('review', review)
   if (validationError) { ElMessage.warning(validationError); return }

@@ -9,6 +9,7 @@ const router = useRouter()
 const loading = ref(false)
 const form = reactive({ studentNo: '', realName: '', password: '' })
 
+// 学生自助注册，成功后跳转登录页，不自动登录。
 async function submit() {
   if (loading.value) return
   const validationError = validateForm('register', form)
