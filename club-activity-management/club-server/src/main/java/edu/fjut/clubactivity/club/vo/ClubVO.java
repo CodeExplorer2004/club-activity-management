@@ -2,6 +2,7 @@ package edu.fjut.clubactivity.club.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+/** 社团展示对象；公开接口只返回启用中的社团。 */
 @Schema(description = "社团信息")
 public record ClubVO(
         @Schema(description = "记录 ID")

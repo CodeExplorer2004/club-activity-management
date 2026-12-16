@@ -6,7 +6,7 @@ import edu.fjut.clubactivity.common.PageResult;
 
 
 
-/** ActivityReview 业务契约；实现位于 impl 包。 */
+/** 活动评价与反馈查询：本人评价列表、负责人/管理员查看活动反馈、提交评价。 */
 public interface ActivityReviewService {
 
     /** 提交活动评价（1-5 分）；仅活动已结束、本人已签到且未评价过时可提交。 */

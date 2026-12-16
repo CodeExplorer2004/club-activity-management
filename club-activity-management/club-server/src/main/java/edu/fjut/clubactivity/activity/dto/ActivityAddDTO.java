@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
+/** 负责人创建或修改活动的请求；时间必须满足报名开始 < 报名截止 < 活动开始 < 活动结束。 */
 @Schema(description = "创建或修改活动请求")
 public record ActivityAddDTO(
         @Schema(description = "社团 ID")

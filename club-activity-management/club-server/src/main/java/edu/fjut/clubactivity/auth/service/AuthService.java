@@ -5,7 +5,7 @@ import edu.fjut.clubactivity.auth.dto.UserRegisterDTO;
 import edu.fjut.clubactivity.auth.vo.CurrentUserVO;
 import edu.fjut.clubactivity.auth.vo.UserLoginVO;
 
-/** Auth 业务契约；实现位于 impl 包。 */
+/** 认证业务：学生注册、学号密码登录、获取当前用户和注销会话。 */
 public interface AuthService {
 
     /** 学号注册并授予学生角色；校验学号唯一与 BCrypt 72 字节密码上限。 */

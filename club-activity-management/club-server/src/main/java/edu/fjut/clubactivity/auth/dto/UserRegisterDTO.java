@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+/** 学生注册请求；密码需满足 8-32 位并包含字母和数字，toString 脱敏避免进入日志。 */
 @Schema(description = "学生注册请求")
 public record UserRegisterDTO(
         @NotBlank(message = "学号不能为空")
@@ -22,6 +23,7 @@ public record UserRegisterDTO(
                 message = "密码必须为8到32位，并同时包含字母和数字")
         @Schema(description = "密码", example = "Password123", accessMode = Schema.AccessMode.WRITE_ONLY)
         String password) {
+    /** 返回脱敏字符串，防止密码字段被日志或异常信息打印出来。 */
     @Override
     public String toString() {
         return "UserRegisterDTO[sensitive fields redacted]";

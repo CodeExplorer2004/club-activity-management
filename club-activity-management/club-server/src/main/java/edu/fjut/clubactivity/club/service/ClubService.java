@@ -7,6 +7,7 @@ import edu.fjut.clubactivity.club.vo.ClubVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
 
+/** 社团管理业务：创建、交接负责人、修改资料及公开/管理员/负责人查询；同时提供负责人身份校验。 */
 public interface ClubService {
     /** 管理员创建社团；同时创建者成为社团负责人。 */
     long create(ClubAddDTO request, long adminId);

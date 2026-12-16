@@ -3,6 +3,7 @@ package edu.fjut.clubactivity.activity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 
+/** 活动报名记录展示对象，包含学生信息与活动是否允许取消/评价等派生字段。 */
 @Schema(description = "活动报名信息")
 public record ActivityRegistrationVO(
         @Schema(description = "记录 ID")

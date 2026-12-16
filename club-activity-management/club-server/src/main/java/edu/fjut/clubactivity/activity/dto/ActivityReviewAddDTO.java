@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+/** 学生提交活动评价的请求；评分范围 1 到 5，评价内容可选。 */
 @Schema(description = "活动评价请求")
 public record ActivityReviewAddDTO(
         @NotNull(message = "评分不能为空")

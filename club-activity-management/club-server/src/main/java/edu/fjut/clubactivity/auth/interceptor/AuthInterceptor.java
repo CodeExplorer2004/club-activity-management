@@ -29,6 +29,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         this.userMapper = userMapper;
     }
 
+    /** 拦截 /api/**：放行公开路由后校验登录态，并拒绝账号不存在或已停用的请求。 */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         // 未匹配 Controller 的请求交回 MVC，保留未知路由的 404 处理。

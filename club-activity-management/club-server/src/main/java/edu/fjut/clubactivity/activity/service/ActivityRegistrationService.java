@@ -5,6 +5,7 @@ import edu.fjut.clubactivity.activity.vo.ActivityRegistrationVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
 
+/** 活动报名业务：学生报名/取消、本人报名列表、负责人查看名单及按主键获取报名记录。 */
 public interface ActivityRegistrationService {
     /** 学生报名已发布且未开始的活动；校验社团成员身份与容量，取消后可复用原记录重新报名。 */
     long register(long activityId, long userId);

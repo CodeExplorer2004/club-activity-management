@@ -33,6 +33,7 @@ public class UserAccountServiceImpl implements UserAccountService {
                 .eq(User::getPasswordHash, user.getPasswordHash()).set(User::getPasswordHash, encoder.encode(newPassword)));
         if (updated == 0) throw BusinessException.badRequest("密码已变更，请重新登录");
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            /** 事务提交成功后再注销全部会话，回滚时不误踢用户。 */
             @Override
             public void afterCommit() { StpUtil.logout(userId); }
         });

@@ -5,7 +5,7 @@ import edu.fjut.clubactivity.club.vo.JoinApplicationVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
 
-/** JoinApplication 业务契约；实现位于 impl 包。 */
+/** 入社申请业务：学生提交申请、负责人审批，以及负责人/本人的申请列表查询。 */
 public interface JoinApplicationService {
 
     /** 学生申请加入启用中的社团；同一社团待审申请由唯一约束兜底防重复。 */

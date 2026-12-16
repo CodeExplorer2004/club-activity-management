@@ -3,6 +3,7 @@ package edu.fjut.clubactivity.auth.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
+/** 当前登录用户信息；roles 为全局角色编码列表，用于前端菜单与路由权限判断。 */
 @Schema(description = "当前登录用户")
 public record CurrentUserVO(
         @Schema(description = "记录 ID")
