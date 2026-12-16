@@ -4,6 +4,7 @@ import { activityApi } from '../../api/activity'
 import { usePagedList } from '../../composables/usePagedList'
 import { usePagedOptions } from '../../composables/usePagedOptions'
 import ListPagination from '../../components/ListPagination.vue'
+import { formatDateTime } from '../../utils/dateTime'
 
 const props = defineProps({ admin: Boolean })
 // 反馈查询：admin 为 true 时使用管理员接口和全部活动，否则使用负责人接口和本人负责社团的活动。
@@ -35,7 +36,9 @@ onMounted(() => searchActivities())
     <el-table v-loading="loading" :data="reviews" :empty-text="activityId ? '暂无评价' : '请先选择活动'">
       <el-table-column label="评分" width="100"><template #default="{ row }">{{ row.score }} / 5</template></el-table-column>
       <el-table-column label="评价内容" min-width="220"><template #default="{ row }">{{ row.content || '未填写文字评价' }}</template></el-table-column>
-      <el-table-column prop="createdAt" label="提交时间" width="190" />
+      <el-table-column prop="createdAt" label="提交时间" width="190">
+        <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+      </el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>

@@ -8,6 +8,7 @@ import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { activityApi } from '../../api/activity'
 import { session } from '../../stores/session'
+import { formatDateTime } from '../../utils/dateTime'
 import {
   activityPhaseLabel,
   registrationActionForPhase,
@@ -65,8 +66,12 @@ onMounted(load)
       <el-table-column prop="title" label="活动" width="220" />
       <el-table-column prop="clubName" label="所属社团" width="180" />
       <el-table-column prop="location" label="地点" width="150" />
-      <el-table-column prop="signupEndAt" label="报名截止" width="180" />
-      <el-table-column prop="startAt" label="开始时间" width="180" />
+      <el-table-column prop="signupEndAt" label="报名截止" width="180">
+        <template #default="scope">{{ formatDateTime(scope.row.signupEndAt) }}</template>
+      </el-table-column>
+      <el-table-column prop="startAt" label="开始时间" width="180">
+        <template #default="scope">{{ formatDateTime(scope.row.startAt) }}</template>
+      </el-table-column>
       <el-table-column label="阶段" width="130">
         <template #default="scope">{{ activityPhaseLabel(scope.row.phase) }}</template>
       </el-table-column>

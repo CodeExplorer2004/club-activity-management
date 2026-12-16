@@ -9,6 +9,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { activityApi } from '../../api/activity'
 import { registrationStatusLabel } from '../../utils/activityPresentation'
+import { formatDateTime } from '../../utils/dateTime'
 
 const { submitting, run } = useSubmission()
 
@@ -54,7 +55,9 @@ onMounted(load)
     <h1 class="page-title">我的活动</h1>
     <el-table v-loading="loading" :data="registrations">
       <el-table-column prop="activityTitle" label="活动" />
-      <el-table-column prop="registeredAt" label="报名时间" width="180" />
+      <el-table-column prop="registeredAt" label="报名时间" width="180">
+        <template #default="scope">{{ formatDateTime(scope.row.registeredAt) }}</template>
+      </el-table-column>
       <el-table-column label="状态" width="120">
         <template #default="scope">{{ registrationStatusLabel(scope.row.status) }}</template>
       </el-table-column>
@@ -64,7 +67,7 @@ onMounted(load)
           <el-button :disabled="submitting" v-if="scope.row.canReview" type="primary" link @click="openReview(scope.row)">活动评价</el-button>
         </template>
       </el-table-column>
-      <el-table-column label="活动取消说明" min-width="200"><template #default="{ row }"><span v-if="row.activityAuditStatus === 'CANCELLED'">活动已取消：{{ row.activityCancelReason }}（{{ row.activityCancelledAt }}）</span><span v-else>—</span></template></el-table-column>
+      <el-table-column label="活动取消说明" min-width="200"><template #default="{ row }"><span v-if="row.activityAuditStatus === 'CANCELLED'">活动已取消：{{ row.activityCancelReason }}（{{ formatDateTime(row.activityCancelledAt) }}）</span><span v-else>—</span></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>

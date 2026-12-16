@@ -6,6 +6,7 @@ import { usePagedOptions } from '../../composables/usePagedOptions'
 import ListPagination from '../../components/ListPagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSubmission } from '../../composables/useSubmission'
+import { formatDateTime } from '../../utils/dateTime'
 
 const clubId = ref(null)
 const { submitting, run } = useSubmission()
@@ -42,7 +43,9 @@ async function removeMember(row) {
       <el-table-column prop="studentNo" label="学号" width="150" />
       <el-table-column prop="realName" label="姓名" />
       <el-table-column label="社团内身份" width="140"><template #default="{ row }">{{ row.memberRole === 'LEADER' ? '负责人' : '成员' }}</template></el-table-column>
-      <el-table-column prop="joinedAt" label="加入时间" width="190" />
+      <el-table-column prop="joinedAt" label="加入时间" width="190">
+        <template #default="{ row }">{{ formatDateTime(row.joinedAt) }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="110"><template #default="{ row }"><el-button v-if="row.memberRole === 'MEMBER'" type="danger" link :disabled="submitting" @click="removeMember(row)">移除成员</el-button></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />

@@ -11,6 +11,7 @@ import { activityApi } from '../../api/activity'
 import { usePagedOptions } from '../../composables/usePagedOptions'
 import { clubApi } from '../../api/club'
 import { activityAuditStatusLabel, activityPhaseLabel } from '../../utils/activityPresentation'
+import { formatDateTime } from '../../utils/dateTime'
 
 const { submitting, run } = useSubmission()
 
@@ -200,10 +201,10 @@ onMounted(load)
       <el-descriptions-item label="人数上限">{{ selectedActivity.capacity }}</el-descriptions-item>
       <el-descriptions-item label="活动地点" :span="2">{{ selectedActivity.location }}</el-descriptions-item>
       <el-descriptions-item label="活动详情" :span="2">{{ selectedActivity.description }}</el-descriptions-item>
-      <el-descriptions-item label="报名开始">{{ selectedActivity.signupStartAt }}</el-descriptions-item>
-      <el-descriptions-item label="报名截止">{{ selectedActivity.signupEndAt }}</el-descriptions-item>
-      <el-descriptions-item label="活动开始">{{ selectedActivity.startAt }}</el-descriptions-item>
-      <el-descriptions-item label="活动结束">{{ selectedActivity.endAt }}</el-descriptions-item>
+      <el-descriptions-item label="报名开始">{{ formatDateTime(selectedActivity.signupStartAt) }}</el-descriptions-item>
+      <el-descriptions-item label="报名截止">{{ formatDateTime(selectedActivity.signupEndAt) }}</el-descriptions-item>
+      <el-descriptions-item label="活动开始">{{ formatDateTime(selectedActivity.startAt) }}</el-descriptions-item>
+      <el-descriptions-item label="活动结束">{{ formatDateTime(selectedActivity.endAt) }}</el-descriptions-item>
       <el-descriptions-item v-if="selectedActivity.rejectReason" label="驳回理由" :span="2">
         {{ selectedActivity.rejectReason }}
       </el-descriptions-item>
