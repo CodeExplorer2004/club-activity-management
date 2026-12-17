@@ -206,6 +206,34 @@ class ClubControllerTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void adminCanDisableAndRestoreClubWithoutDeletingPendingWork() throws Exception {
+        long leader = registerAndGetUserId("2026990012", "停办负责人");
+        String admin = loginAndGetToken("admin", "admin123");
+        long club = createClub(admin, "状态社团", leader);
+        long applicant = registerAndGetUserId("2026990013", "待审学生");
+        jdbc.update("insert into club_join_application(club_id,user_id,apply_reason,status) values(?,?,?,?)", club, applicant, "申请", "PENDING");
+        String leaderToken = loginAndGetToken("2026990012", "Password123");
+        String path = "/api/admin/clubs/" + club + "/status";
+        mockMvc.perform(patch(path).header("satoken", leaderToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"DISABLED\"}")).andExpect(status().isForbidden());
+        mockMvc.perform(patch(path).header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"DISABLED\"}")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/clubs/" + club)).andExpect(status().isNotFound());
+        org.assertj.core.api.Assertions.assertThat(jdbc.queryForObject("select count(*) from club_join_application where club_id=? and status='PENDING'", Integer.class, club)).isEqualTo(1);
+        mockMvc.perform(post("/api/clubs/" + club + "/join-applications").header("satoken", leaderToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"申请\"}")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/leader/clubs").header("satoken", leaderToken).param("keyword", "状态社团"))
+                .andExpect(jsonPath("$.data.total").value(0));
+        mockMvc.perform(patch(path).header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"DISABLED\"}")).andExpect(status().isOk());
+        mockMvc.perform(patch(path).header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"ACTIVE\"}")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/clubs/" + club)).andExpect(status().isOk());
+        mockMvc.perform(patch(path).header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"UNKNOWN\"}")).andExpect(status().isBadRequest());
+    }
+
     private long createClub(String token, String name, long leader) throws Exception {
         String body = mockMvc.perform(post("/api/admin/clubs").header("satoken", token).contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateClubPayload(name, "简介", leader))))

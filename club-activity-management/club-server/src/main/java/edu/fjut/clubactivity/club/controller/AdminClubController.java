@@ -41,6 +41,16 @@ public class AdminClubController {
         this.clubService = clubService;
     }
 
+    /** 启用或停用社团，保留所有历史数据。 */
+    @PatchMapping("/{clubId}/status")
+    @Operation(summary = "启用或停用社团")
+    public Result<Void> changeStatus(@PathVariable @Positive long clubId,
+            @Valid @RequestBody edu.fjut.clubactivity.club.dto.ClubStatusUpdateDTO request) {
+        StpUtil.checkRole(RoleCode.ADMIN.code());
+        clubService.changeStatus(clubId, request.status());
+        return Result.success();
+    }
+
     /** 分页查询全部社团，含负责人身份信息，仅供管理端使用。 */
     @GetMapping
     @Operation(summary = "获取管理端社团列表")

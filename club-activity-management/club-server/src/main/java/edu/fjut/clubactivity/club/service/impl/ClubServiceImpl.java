@@ -220,6 +220,22 @@ public class ClubServiceImpl implements ClubService {
         }
     }
 
+    @Override
+    @Transactional
+    public void changeStatus(long clubId, ClubStatus status) {
+        Club club = clubMapper.selectForUpdate(clubId);
+        if (club == null) throw BusinessException.notFound("社团不存在");
+        if (status.code().equals(club.getStatus())) return;
+        clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, clubId).set(Club::getStatus, status.code()));
+    }
+
+    @Override
+    public void requireLeaderForUpdate(long clubId, long userId) {
+        Club club = clubMapper.selectForUpdate(clubId);
+        if (club == null || !ClubStatus.ACTIVE.code().equals(club.getStatus())) throw BusinessException.notFound("社团不存在或已停用");
+        if (club.getLeaderUserId() != userId) throw BusinessException.forbidden("只能管理自己负责的社团");
+    }
+
     private ClubVO toResponse(Club club) {
         return new ClubVO(
                 club.getId(), club.getClubName(), club.getDescription(),

@@ -66,7 +66,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public long create(long leaderId, ActivityAddDTO request) {
-        clubService.requireLeader(request.clubId(), leaderId);
+        clubService.requireLeaderForUpdate(request.clubId(), leaderId);
         validateTimeOrder(request);
 
         Activity activity = new Activity();
@@ -90,8 +90,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void update(long activityId, long leaderId, ActivityAddDTO request) {
-        Activity activity = requireActivity(activityId);
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         if (!ActivityAuditStatus.DRAFT.code().equals(activity.getAuditStatus())
                 && !ActivityAuditStatus.REJECTED.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有草稿或已驳回活动可以修改");
@@ -122,8 +121,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void submit(long activityId, long leaderId) {
-        Activity activity = requireActivity(activityId);
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         if (!ActivityAuditStatus.DRAFT.code().equals(activity.getAuditStatus())
                 && !ActivityAuditStatus.REJECTED.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有草稿或已驳回活动可以提交");
@@ -143,9 +141,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void cancel(long activityId, long leaderId, String reason) {
-        Activity activity = activityMapper.selectForUpdate(activityId);
-        if (activity == null) throw BusinessException.notFound("活动不存在");
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         LocalDateTime now = LocalDateTime.now(businessClock);
         if (!List.of(ActivityAuditStatus.PENDING.code(), ActivityAuditStatus.APPROVED.code()).contains(activity.getAuditStatus())
                 || !now.isBefore(activity.getStartAt())) {
@@ -165,9 +161,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void withdraw(long activityId, long leaderId) {
-        Activity activity = activityMapper.selectForUpdate(activityId);
-        if (activity == null) throw BusinessException.notFound("活动不存在");
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         if (!ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有待审核活动可以撤回，请刷新状态");
         }
@@ -184,6 +178,11 @@ public class ActivityServiceImpl implements ActivityService {
     public void decide(long activityId, long adminId, ActivityAuditDTO request) {
         if (!userRoleService.hasRole(adminId, RoleCode.ADMIN)) {
             throw BusinessException.forbidden("只有管理员可以审核活动");
+        }
+        Activity original = requireActivity(activityId);
+        Club club = clubMapper.selectForUpdate(original.getClubId());
+        if (request.decision() == AuditDecision.APPROVE && !ClubStatus.ACTIVE.code().equals(club.getStatus())) {
+            throw BusinessException.badRequest("停用社团的活动不能审核通过");
         }
         Activity activity = activityMapper.selectForUpdate(activityId);
         if (activity == null) throw BusinessException.notFound("活动不存在");
@@ -318,6 +317,13 @@ public class ActivityServiceImpl implements ActivityService {
             throw BusinessException.notFound("活动不存在");
         }
         return activity;
+    }
+
+    /** 社团先于活动加锁，与社团停用保持一致顺序。 */
+    private Activity lockForLeader(long activityId, long leaderId) {
+        Activity original = requireActivity(activityId);
+        clubService.requireLeaderForUpdate(original.getClubId(), leaderId);
+        return activityMapper.selectForUpdate(activityId);
     }
 
     private void validateTimeOrder(ActivityAddDTO request) {

@@ -2,6 +2,7 @@ import { http } from '../utils/http'
 
 // 社团、成员与入社申请接口，按角色拆分公开浏览、学生、负责人和管理员路径。
 export const clubApi = {
+  setStatus: (id, status) => http.patch(`/admin/clubs/${id}/status`, { status }),
   myClubs: (params) => http.get('/me/clubs', { params }),
   leave: (clubId) => http.delete(`/me/clubs/${clubId}/membership`),
   members: (clubId, params) => http.get(`/leader/clubs/${clubId}/members`, { params }),

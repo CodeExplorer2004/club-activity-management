@@ -9,6 +9,10 @@ import edu.fjut.clubactivity.common.PageResult;
 
 /** 社团管理业务：创建、交接负责人、修改资料及公开/管理员/负责人查询；同时提供负责人身份校验。 */
 public interface ClubService {
+    /** 管理员修改社团状态，不连带清理业务记录。 */
+    void changeStatus(long clubId, edu.fjut.clubactivity.club.enums.ClubStatus status);
+    /** 写操作先锁社团，再校验现任负责人，和停用串行。 */
+    void requireLeaderForUpdate(long clubId, long userId);
     /** 管理员创建社团；同时创建者成为社团负责人。 */
     long create(ClubAddDTO request, long adminId);
     /** 管理员修改社团信息。 */

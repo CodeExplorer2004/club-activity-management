@@ -4,7 +4,7 @@ import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
 import { usePagedList } from '../../composables/usePagedList'
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { clubApi } from '../../api/club'
 import { userApi } from '../../api/user'
 import { usePagedOptions } from '../../composables/usePagedOptions'
@@ -64,6 +64,16 @@ async function transferLeader() {
   })
 }
 
+async function changeStatus(row) {
+  return run(async () => {
+    const active = row.status === 'ACTIVE'
+    try { await ElMessageBox.confirm(active ? '请确认已在线下完成停办沟通及活动收尾。停用后社团将不再公开展示，负责人无法继续管理。' : '确定重新启用该社团吗？', active ? '停用社团' : '启用社团', { type: 'warning' }) }
+    catch { return }
+    await clubApi.setStatus(row.id, active ? 'DISABLED' : 'ACTIVE')
+    ElMessage.success(active ? '社团已停用' : '社团已启用')
+    await load()
+  })
+}
 onMounted(load)
 </script>
 
@@ -80,7 +90,8 @@ onMounted(load)
       <el-table-column prop="leaderName" label="负责人" width="140" />
       <el-table-column prop="leaderStudentNo" label="负责人学号" width="160" />
       <el-table-column prop="description" label="简介" />
-      <el-table-column label="操作" width="200"><template #default="{ row }"><el-button link type="primary" :disabled="submitting" @click="openEdit(row)">编辑资料</el-button><el-button link type="warning" :disabled="submitting" @click="openTransfer(row)">交接负责人</el-button></template></el-table-column>
+      <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'">{{ row.status === 'ACTIVE' ? '启用' : '停用' }}</el-tag></template></el-table-column>
+      <el-table-column label="操作" width="280"><template #default="{ row }"><el-button link type="primary" :disabled="submitting" @click="openEdit(row)">编辑资料</el-button><el-button link type="warning" @click="openTransfer(row)" :disabled="submitting || row.status !== 'ACTIVE'">交接负责人</el-button><el-button link :type="row.status === 'ACTIVE' ? 'danger' : 'primary'" :disabled="submitting" @click="changeStatus(row)">{{ row.status === 'ACTIVE' ? '停用' : '启用' }}</el-button></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>

@@ -168,3 +168,5 @@ prod 关闭自动建表，部署前通过受控 SQL 准备 schema，不创建演
 后端 mvn verify 包含 Java/Maven 版本校验、Checkstyle、测试和打包。前端 npm ci 根据 lockfile 安装，npm run lint 执行 ESLint，Vitest 覆盖请求、表单、分页和组件资源释放。H2 测试不替代部署 MySQL 的并发和迁移验收；索引升级文件为 `club-server/src/main/resources/db/migrate-engineering-indexes.sql`，旧库一次执行，新库 schema 已包含相同索引。
 
 管理员可在用户管理封禁或解封其他账号。封禁使已有会话失效，账号与历史数据保留；解封后需重新登录。
+
+管理员可在社团管理启用／停用社团；停用后公开社团隐藏且负责人不能继续操作，历史数据保留。停用前请在线下完成沟通和活动收尾，系统不自动取消活动或处理申请。
