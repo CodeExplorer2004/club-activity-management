@@ -13,6 +13,12 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
+import edu.fjut.clubactivity.user.service.UserAccountService;
+import edu.fjut.clubactivity.user.dto.UserEnabledUpdateDTO;
+import jakarta.validation.constraints.Positive;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,8 +35,20 @@ public class AdminUserController {
 
     private final UserQueryService userQueryService;
 
-    public AdminUserController(UserQueryService userQueryService) {
+    private final UserAccountService accounts;
+
+    public AdminUserController(UserQueryService userQueryService, UserAccountService accounts) {
+        this.accounts = accounts;
         this.userQueryService = userQueryService;
+    }
+
+    /** 管理员封禁或解封指定账号。 */
+    @PatchMapping("/{userId}/enabled")
+    @Operation(summary = "封禁或解封用户")
+    public Result<Void> changeEnabled(@PathVariable @Positive long userId, @Valid @RequestBody UserEnabledUpdateDTO request) {
+        StpUtil.checkRole(RoleCode.ADMIN.code());
+        accounts.changeEnabled(userId, request.enabled(), StpUtil.getLoginIdAsLong());
+        return Result.success();
     }
 
     /** 按学号或姓名关键字分页搜索用户，关键字为空时返回全部用户。 */

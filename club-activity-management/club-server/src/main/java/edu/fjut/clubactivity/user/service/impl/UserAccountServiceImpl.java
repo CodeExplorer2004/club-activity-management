@@ -39,6 +39,21 @@ public class UserAccountServiceImpl implements UserAccountService {
         });
     }
 
+    /** 账号状态与登录共用用户行锁，提交成功后才注销会话。 */
+    @Override
+    @Transactional
+    public void changeEnabled(long userId, boolean enabled, long operatorId) {
+        if (!enabled && userId == operatorId) throw BusinessException.badRequest("不能封禁当前登录账号");
+        User user = users.selectForUpdate(userId);
+        if (user == null) throw BusinessException.notFound("用户不存在");
+        if (Boolean.valueOf(enabled).equals(user.getEnabled())) return;
+        users.update(null, Wrappers.<User>lambdaUpdate().eq(User::getId, userId).set(User::getEnabled, enabled));
+        if (!enabled) TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() { StpUtil.logout(userId); }
+        });
+    }
+
     /** 更新当前用户的真实姓名。 */
     @Override
     public void updateProfile(long userId, String realName) {

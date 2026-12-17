@@ -1,5 +1,7 @@
 package edu.fjut.clubactivity.user.service;
 public interface UserAccountService {
+    /** 管理员封禁或解封账号，提交后注销被封禁用户的会话。 */
+    void changeEnabled(long userId, boolean enabled, long operatorId);
     /** 更新当前用户真实姓名。 */
     void updateProfile(long userId, String realName);
 
