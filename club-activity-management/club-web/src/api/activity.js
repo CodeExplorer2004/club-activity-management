@@ -13,6 +13,7 @@ export const activityApi = {
   decide: (id, decision, reason) => http.patch(`/admin/activities/${id}/decision`, { decision, reason }),
   register: (id) => http.post(`/activities/${id}/registrations`),
   myRegistrations: (params) => http.get('/me/registrations', { params }),
+  myActivity: (id) => http.get(`/me/activities/${id}`),
   myReviews: (params) => http.get('/me/reviews', { params }),
   leaderFeedback: (id, params) => http.get(`/leader/activities/${id}/reviews`, { params }),
   adminFeedback: (id, params) => http.get(`/admin/activities/${id}/reviews`, { params }),

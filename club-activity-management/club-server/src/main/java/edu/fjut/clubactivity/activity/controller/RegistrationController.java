@@ -2,6 +2,8 @@ package edu.fjut.clubactivity.activity.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
 import edu.fjut.clubactivity.activity.service.ActivityRegistrationService;
+import edu.fjut.clubactivity.activity.service.ActivityService;
+import edu.fjut.clubactivity.activity.vo.MyActivityVO;
 import edu.fjut.clubactivity.activity.vo.ActivityRegistrationVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
@@ -26,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class RegistrationController {
 
     private final ActivityRegistrationService registrationService;
+    private final ActivityService activityService;
 
-    public RegistrationController(ActivityRegistrationService registrationService) {
+    public RegistrationController(ActivityRegistrationService registrationService, ActivityService activityService) {
         this.registrationService = registrationService;
+        this.activityService = activityService;
     }
 
     /** 报名参加已发布且处于报名期的活动，返回报名记录 ID。 */
@@ -55,5 +59,13 @@ public class RegistrationController {
     public Result<PageResult<ActivityRegistrationVO>> mine(@Valid PageQuery page) {
         StpUtil.checkRole(RoleCode.STUDENT.code());
         return Result.success(registrationService.listForUser(StpUtil.getLoginIdAsLong(), page));
+    }
+
+    /** 当前学生查看自己参加过的活动，用户身份只从会话获取。 */
+    @GetMapping("/api/me/activities/{activityId}")
+    @Operation(summary = "查看我的活动完整详情")
+    public Result<MyActivityVO> detail(@PathVariable @jakarta.validation.constraints.Positive long activityId) {
+        StpUtil.checkRole(RoleCode.STUDENT.code());
+        return Result.success(activityService.detailForUser(activityId, StpUtil.getLoginIdAsLong()));
     }
 }

@@ -4,6 +4,7 @@ import edu.fjut.clubactivity.activity.dto.ActivityAddDTO;
 import edu.fjut.clubactivity.activity.dto.ActivityAuditDTO;
 import edu.fjut.clubactivity.activity.entity.Activity;
 import edu.fjut.clubactivity.activity.vo.ActivityVO;
+import edu.fjut.clubactivity.activity.vo.MyActivityVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
 
@@ -38,6 +39,9 @@ public interface ActivityService {
 
     /** 查看已发布活动详情；未通过审核的活动不可见。 */
     ActivityVO detailPublished(long activityId);
+
+    /** 学生查看本人报名活动的详情，保留已取消、已结束活动的历史可见性。 */
+    MyActivityVO detailForUser(long activityId, long userId);
 
     /** 负责人查看本社团活动详情（含未发布状态）。 */
     ActivityVO detailForLeader(long activityId, long leaderId);

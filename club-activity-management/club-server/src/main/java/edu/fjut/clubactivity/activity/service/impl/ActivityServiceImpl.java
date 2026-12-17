@@ -15,6 +15,7 @@ import edu.fjut.clubactivity.activity.mapper.ActivityMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityRegistrationMapper;
 import edu.fjut.clubactivity.activity.service.ActivityService;
 import edu.fjut.clubactivity.activity.vo.ActivityVO;
+import edu.fjut.clubactivity.activity.vo.MyActivityVO;
 import edu.fjut.clubactivity.club.entity.Club;
 import edu.fjut.clubactivity.club.enums.ClubStatus;
 import edu.fjut.clubactivity.club.mapper.ClubMapper;
@@ -253,6 +254,18 @@ public class ActivityServiceImpl implements ActivityService {
             throw BusinessException.notFound("活动不存在或尚未发布");
         }
         return toResponse(activity, clubMapper.selectById(activity.getClubId()), LocalDateTime.now(businessClock));
+    }
+
+    /** 以本人报名记录作为查看凭据，不放宽公开详情对活动状态的限制。 */
+    @Transactional(readOnly = true)
+    @Override
+    public MyActivityVO detailForUser(long activityId, long userId) {
+        ActivityRegistration registration = registrations.selectOne(Wrappers.<ActivityRegistration>lambdaQuery()
+                .eq(ActivityRegistration::getActivityId, activityId).eq(ActivityRegistration::getUserId, userId));
+        if (registration == null) throw BusinessException.notFound("未找到本人的活动报名记录");
+        Activity activity = requireActivity(activityId);
+        return new MyActivityVO(toResponse(activity, clubMapper.selectById(activity.getClubId()), LocalDateTime.now(businessClock)),
+                registration.getStatus(), registration.getRegisteredAt(), registration.getCancelledAt());
     }
 
     /** 负责人查看本社团活动详情；先校验社团归属，允许查看未发布状态。 */
