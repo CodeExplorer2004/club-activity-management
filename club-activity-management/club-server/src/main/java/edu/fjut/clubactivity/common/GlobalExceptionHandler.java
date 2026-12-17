@@ -74,7 +74,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Result.failure(ErrorCode.BAD_REQUEST, "请求 JSON 格式或字段类型不正确"));
     }
 
-    @ExceptionHandler({TypeMismatchException.class, BindException.class,
+    @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.multipart.MultipartException.class, TypeMismatchException.class, BindException.class,
             ServletRequestBindingException.class})
     public ResponseEntity<Result<Void>> handleRequestParameters(Exception exception) {
         return ResponseEntity.badRequest().body(Result.failure(ErrorCode.BAD_REQUEST, "请求参数类型、范围或格式不正确"));

@@ -43,16 +43,17 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     /**
      * 为有效报名记录签到。
-     * 先锁活动行再锁报名行以统一并发下的加锁顺序；只有审核通过且活动进行期间可签到，
+     * 先锁社团校验当前负责人，再锁活动和报名，以统一并发下的加锁顺序；只有审核通过且活动进行期间可签到，
      * 报名状态更新带原状态条件，影响行数为 0 说明状态已并发变化，回滚整个事务。
      */
     @Transactional
     @Override
     public void checkIn(long registrationId, long leaderId) {
         ActivityRegistration registration = registrationService.requireRegistration(registrationId);
+        Activity original = activityMapper.selectById(registration.getActivityId());
+        clubService.requireLeaderForUpdate(original.getClubId(), leaderId);
         Activity activity = activityMapper.selectForUpdate(registration.getActivityId());
         registration = registrationMapper.selectForUpdate(registrationId);
-        clubService.requireLeader(activity.getClubId(), leaderId);
         if (!ActivityAuditStatus.APPROVED.code().equals(activity.getAuditStatus())) throw BusinessException.badRequest("只能为审核通过且未取消的活动签到");
         if (!RegistrationStatus.REGISTERED.code().equals(registration.getStatus())) {
             throw BusinessException.badRequest("只有有效报名记录可以签到");

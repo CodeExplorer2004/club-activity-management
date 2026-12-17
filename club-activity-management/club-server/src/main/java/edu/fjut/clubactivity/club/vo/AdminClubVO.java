@@ -17,7 +17,7 @@ public record AdminClubVO(
         String leaderStudentNo,
         @Schema(description = "负责人姓名")
         String leaderName,
-        @Schema(description = "社团状态：ACTIVE 启用")
+        @Schema(description = "社团状态：ACTIVE 启用、DISABLED 停用")
         String status,
         String logoUrl) {
 }

@@ -41,6 +41,10 @@ class ClubLogoTest {
         String path = "/api/leader/clubs/" + club + "/logo";
         mvc.perform(multipart(path).file(new MockMultipartFile("file", "logo.png", "image/png", png)).header("satoken", admin))
                 .andExpect(status().isForbidden());
+        for (String invalid : java.util.List.of("../test.png", "png")) {
+            mvc.perform(multipart(path).file(new MockMultipartFile("file", invalid, "image/png", png))
+                    .header("satoken", leader)).andExpect(status().isBadRequest());
+        }
         String url = json.readTree(mvc.perform(multipart(path).file(new MockMultipartFile("file", "logo.png", "image/png", png))
                 .header("satoken", leader)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
                 .path("data").path("logoUrl").asText();

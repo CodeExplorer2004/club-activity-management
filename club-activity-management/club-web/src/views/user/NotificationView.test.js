@@ -9,6 +9,7 @@ const adapter = http.defaults.adapter
 let app
 afterEach(() => { app?.unmount(); http.defaults.adapter = adapter; session.logout(); resetUnread(); vi.restoreAllMocks() })
 it('loads messages and refreshes the unread badge after individual and all-read actions', async () => {
+  notificationState.unreadCount = 3
   session.login('token', { id: 1, roles: ['STUDENT'] })
   const writes = []
   http.defaults.adapter = async config => {
@@ -24,6 +25,7 @@ it('loads messages and refreshes the unread badge after individual and all-read 
   const page = app._instance.setupState
   await new Promise(resolve => setTimeout(resolve, 0))
   expect(page.records[0].title).toBe('申请结果')
+  expect(notificationState.unreadCount).toBe(0)
   await page.markRead(page.records[0])
   await page.markAllRead()
   expect(writes).toEqual(['/me/notifications/3/read', '/me/notifications/read-all'])

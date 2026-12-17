@@ -50,3 +50,19 @@ describe('http client', () => {
     expect(navigate).toHaveBeenCalledWith('/login')
   })
 })
+
+it('does not expire the new account when an old request returns unauthorized', async () => {
+  const session = createSessionStore()
+  session.login('old-token', { id: 1, roles: [] })
+  const navigate = vi.fn()
+  const client = createHttpClient(session, navigate)
+  let rejectOld
+  client.defaults.adapter = config => new Promise((resolve, reject) => { rejectOld = () => reject({ response: { status: 401, data: { code: 401 }, config }, config }) })
+  const pending = client.get('/me/notifications/unread-count').catch(error => error)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  session.login('new-token', { id: 2, roles: [] })
+  rejectOld()
+  await pending
+  expect(session.state.token).toBe('new-token')
+  expect(navigate).not.toHaveBeenCalled()
+})

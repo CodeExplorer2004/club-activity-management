@@ -33,6 +33,8 @@ class AvatarTest {
         String user = login("2026990030", "Password123");
         String admin = login("admin", "admin123");
         byte[] png = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1cAAAAASUVORK5CYII=");
+        mvc.perform(multipart("/api/me/avatar").file(new MockMultipartFile("wrong", "test.png", "image/png", png))
+                .header("satoken", user)).andExpect(status().isBadRequest());
         String url = json.readTree(mvc.perform(multipart("/api/me/avatar")
                 .file(new MockMultipartFile("file", "test.png", "image/png", png)).param("userId", "1").header("satoken", user))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data").path("avatarUrl").asText();

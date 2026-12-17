@@ -32,7 +32,10 @@ public class ImageStorageServiceImpl implements ImageStorageService {
     public String save(MultipartFile file, String oldUrl) {
         if (file.isEmpty() || file.getSize() > 2 * 1024 * 1024) throw BusinessException.badRequest("请选择不超过2MB的图片");
         String name = file.getOriginalFilename();
-        String suffix = name == null ? "" : name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        if (name == null || name.lastIndexOf('.') <= 0 || name.indexOf('/') >= 0 || name.indexOf((char) 92) >= 0) {
+            throw BusinessException.badRequest("图片文件名格式不正确");
+        }
+        String suffix = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         byte[] bytes;
         try { bytes = file.getBytes(); }
         catch (IOException exception) { throw BusinessException.badRequest("图片读取失败，请重新选择"); }

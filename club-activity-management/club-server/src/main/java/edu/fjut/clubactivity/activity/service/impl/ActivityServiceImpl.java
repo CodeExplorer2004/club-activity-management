@@ -152,7 +152,7 @@ public class ActivityServiceImpl implements ActivityService {
         }
         List<Long> recipients = registrations.selectList(Wrappers.<ActivityRegistration>lambdaQuery()
                 .eq(ActivityRegistration::getActivityId, activityId)
-                .in(ActivityRegistration::getStatus, RegistrationStatus.REGISTERED.code(), RegistrationStatus.CHECKED_IN.code()))
+                .in(ActivityRegistration::getStatus, RegistrationStatus.REGISTERED.code(), RegistrationStatus.CHECKED_IN.code()).last("for update"))
                 .stream().map(ActivityRegistration::getUserId).toList();
         activity.setAuditStatus(ActivityAuditStatus.CANCELLED.code());
         activity.setCancelReason(reason.trim());

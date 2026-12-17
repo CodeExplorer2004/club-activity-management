@@ -1,6 +1,6 @@
 <script setup>
 import EntityImage from '../../components/EntityImage.vue'
-import ImageEditor from '../../components/ImageEditor.vue' 
+import ImageEditor from '../../components/ImageEditor.vue'
 import { onMounted, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import { authApi } from '../../api/auth'

@@ -8,10 +8,11 @@ import { notificationApi } from '../../api/notification'
 import { refreshUnread } from '../../stores/notifications'
 import { formatDateTime } from '../../utils/dateTime'
 const readStatus = ref('')
-const { records, total, page, size, loading, load, search } = usePagedList(params => notificationApi.list({ ...params, ...(readStatus.value ? { readStatus: readStatus.value } : {}) }))
+const { records, total, page, size, loading, load: loadMessages, search } = usePagedList(params => notificationApi.list({ ...params, ...(readStatus.value ? { readStatus: readStatus.value } : {}) }))
 const { submitting, run } = useSubmission()
 watch(readStatus, search)
 onMounted(load)
+async function load() { await Promise.all([loadMessages(), refreshUnread()]) }
 async function markRead(row) {
   return run(async () => {
     await notificationApi.markRead(row.id)

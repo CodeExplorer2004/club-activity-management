@@ -43,6 +43,10 @@ class AccountStatusTest {
                 .andReturn().getResponse().getContentAsString()).path("data").path("id").asLong();
         String admin = login("admin", "admin123");
         String path = "/api/admin/users/" + id + "/enabled";
+        for (Object invalid : java.util.List.of(0, 2, "false")) {
+            mvc.perform(patch(path).header("satoken", admin).contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(java.util.Map.of("enabled", invalid)))).andExpect(status().isBadRequest());
+        }
         mvc.perform(patch(path).header("satoken", token).contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
                 .andExpect(status().isForbidden());
         mvc.perform(patch(path).header("satoken", admin).contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":false}"))
