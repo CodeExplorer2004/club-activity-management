@@ -32,7 +32,7 @@ async function markAllRead() {
     <div class="toolbar">
       <h1 class="page-title" style="margin: 0">我的消息</h1>
       <div style="display: flex; gap: 10px">
-        <el-select v-model="readStatus" aria-label="消息状态" style="width: 130px"><el-option label="全部消息" value="" /><el-option label="未读" value="UNREAD" /><el-option label="已读" value="READ" /></el-select>
+        <el-select v-model="readStatus" :empty-values="[null, undefined]" aria-label="消息状态" style="width: 130px"><el-option label="全部消息" value="" /><el-option label="未读" value="UNREAD" /><el-option label="已读" value="READ" /></el-select>
         <el-button :loading="loading" @click="load">刷新</el-button>
         <el-button type="primary" :disabled="submitting" @click="markAllRead">全部已读</el-button>
       </div>
