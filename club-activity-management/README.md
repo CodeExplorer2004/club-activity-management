@@ -172,3 +172,5 @@ prod 关闭自动建表，部署前通过受控 SQL 准备 schema，不创建演
 管理员可在社团管理启用／停用社团；停用后公开社团隐藏且负责人不能继续操作，历史数据保留。停用前请在线下完成沟通和活动收尾，系统不自动取消活动或处理申请。
 
 社团Logo由现任负责人在“我的社团”维护，支持JPG/PNG、最大2MB。旧库先执行 `club-server/src/main/resources/db/migrate-club-logo.sql` 一次，新库schema已包含字段。图片目录通过 `CLUB_UPLOAD_IMAGE_DIR` 配置，默认相对后端启动目录的 `./uploads/images`；部署需持久保存该目录，并将 `/uploads/images/` 转发到后端。开发Vite已提供代理。
+
+个人资料支持本人头像上传、更换、移除，使用与Logo相同的格式和大小限制。旧库执行 `club-server/src/main/resources/db/migrate-user-avatar.sql` 一次；登录用户信息和管理端用户列表带可空 `avatarUrl`。

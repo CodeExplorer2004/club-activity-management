@@ -18,5 +18,6 @@ public class User {
     @ToString.Exclude
     private String passwordHash;
     private Boolean enabled;
+    private String avatarUrl;
     private LocalDateTime createdAt;
 }

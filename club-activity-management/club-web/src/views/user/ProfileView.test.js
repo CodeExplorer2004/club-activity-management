@@ -36,6 +36,11 @@ it('validates the name and refreshes the persisted user after a successful updat
   expect(writes).toEqual(['/me/profile'])
   expect(session.state.user.realName).toBe('新姓名')
   expect(session.state.token).toBe('original-token')
+  page.avatarChanged({ avatarUrl: '/uploads/images/avatar.png' })
+  expect(session.state.user.avatarUrl).toBe('/uploads/images/avatar.png')
+  expect(session.state.user.realName).toBe('新姓名')
+  page.avatarChanged(null)
+  expect(session.state.user.avatarUrl).toBe(null)
 })
 
 it('checks password confirmation and signs out locally after changing the password', async () => {

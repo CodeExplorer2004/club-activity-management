@@ -1,5 +1,8 @@
 package edu.fjut.clubactivity.user.service;
+import org.springframework.web.multipart.MultipartFile;
 public interface UserAccountService {
+    /** 维护本人头像，file为空表示移除。 */
+    String updateAvatar(long userId, MultipartFile file);
     /** 管理员封禁或解封账号，提交后注销被封禁用户的会话。 */
     void changeEnabled(long userId, boolean enabled, long operatorId);
     /** 更新当前用户真实姓名。 */

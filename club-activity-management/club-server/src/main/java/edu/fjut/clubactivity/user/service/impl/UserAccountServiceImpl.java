@@ -6,6 +6,8 @@ import edu.fjut.clubactivity.user.entity.User;
 import edu.fjut.clubactivity.user.mapper.UserMapper;
 import edu.fjut.clubactivity.user.service.UserAccountService;
 import org.springframework.stereotype.Service;
+import edu.fjut.clubactivity.common.service.ImageStorageService;
+import org.springframework.web.multipart.MultipartFile;
 import java.nio.charset.StandardCharsets;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +17,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class UserAccountServiceImpl implements UserAccountService {
     private final UserMapper users;
     private final PasswordEncoder encoder;
-    public UserAccountServiceImpl(UserMapper users, PasswordEncoder encoder) { this.users = users; this.encoder = encoder; }
+    private final ImageStorageService images;
+    public UserAccountServiceImpl(UserMapper users, PasswordEncoder encoder, ImageStorageService images) { this.users = users; this.encoder = encoder; this.images = images; }
 
     /**
      * 修改本人密码。
@@ -52,6 +55,16 @@ public class UserAccountServiceImpl implements UserAccountService {
             @Override
             public void afterCommit() { StpUtil.logout(userId); }
         });
+    }
+
+    @Override
+    @Transactional
+    public String updateAvatar(long userId, MultipartFile file) {
+        User user = users.selectForUpdate(userId);
+        String url = file == null ? null : images.save(file, user.getAvatarUrl());
+        if (file == null) images.removeAfterCommit(user.getAvatarUrl());
+        users.update(null, Wrappers.<User>lambdaUpdate().eq(User::getId, userId).set(User::getAvatarUrl, url));
+        return url;
     }
 
     /** 更新当前用户的真实姓名。 */

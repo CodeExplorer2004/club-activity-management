@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     student_no VARCHAR(32) NOT NULL UNIQUE,
     real_name VARCHAR(64) NOT NULL,
     password_hash VARCHAR(100) NOT NULL,
+    avatar_url VARCHAR(255),
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_user_created (created_at, id)

@@ -1,4 +1,5 @@
 <script setup>
+import EntityImage from '../../components/EntityImage.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { session } from '../../stores/session'
 import { useSubmission } from '../../composables/useSubmission'
@@ -46,6 +47,7 @@ onMounted(load)
     </div>
 
     <el-table v-loading="loading" :data="users" empty-text="暂无注册用户">
+      <el-table-column label="头像" width="70"><template #default="{ row }"><EntityImage :src="row.avatarUrl" :name="row.realName" /></template></el-table-column>
       <el-table-column prop="id" label="用户ID" width="90" />
       <el-table-column prop="studentNo" label="学号/账号" width="160" />
       <el-table-column prop="realName" label="姓名" width="140" />

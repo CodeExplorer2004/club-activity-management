@@ -11,6 +11,11 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import java.util.Map;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +29,18 @@ public class UserAccountController {
     private final UserAccountService accounts;
     private final AuthService auth;
     public UserAccountController(UserAccountService accounts, AuthService auth) { this.accounts = accounts; this.auth = auth; }
+
+    @PostMapping("/avatar")
+    @Operation(summary = "上传或更换本人头像")
+    public Result<Map<String, String>> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        return Result.success(Map.of("avatarUrl", accounts.updateAvatar(StpUtil.getLoginIdAsLong(), file)));
+    }
+    @DeleteMapping("/avatar")
+    @Operation(summary = "移除本人头像")
+    public Result<Void> removeAvatar() {
+        accounts.updateAvatar(StpUtil.getLoginIdAsLong(), null);
+        return Result.success();
+    }
 
     /** 修改本人姓名并返回更新后的当前用户信息。 */
     @PutMapping("/profile")

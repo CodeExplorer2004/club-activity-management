@@ -1,4 +1,5 @@
 <script setup>
+import EntityImage from '../components/EntityImage.vue'
 import { Role } from '../constants/business'
 
 import { useSubmission } from '../composables/useSubmission'
@@ -27,6 +28,7 @@ async function logout() {
     <el-header class="header">
       <strong>社团活动管理系统</strong>
       <div class="header-actions">
+        <EntityImage v-if="session.state.user" :src="session.state.user.avatarUrl" :name="session.state.user.realName" :size="32" />
         <span v-if="session.state.user">你好，{{ session.state.user.realName }}</span>
         <el-button :disabled="submitting" v-if="session.state.token" text @click="logout">退出登录</el-button>
         <template v-else>
