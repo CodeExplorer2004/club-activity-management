@@ -8,6 +8,7 @@ import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { activityApi } from '../../api/activity'
 import { session } from '../../stores/session'
+import { formatDateTime } from '../../utils/dateTime'
 import {
   activityPhaseLabel,
   registrationActionForPhase,
@@ -15,7 +16,9 @@ import {
 
 const { submitting, run } = useSubmission()
 
-const { records: activities, total, page, size, loading, load, search } = usePagedList((params) => activityApi.list({ ...params, phase: phaseFilter.value }))
+// 活动广场：关键词与阶段一起交给后端过滤，避免只搜索当前页造成漏查。
+const keyword = ref('')
+const { records: activities, total, page, size, loading, load, search } = usePagedList((params) => activityApi.list({ ...params, phase: phaseFilter.value, keyword: keyword.value.trim() }))
 const phaseFilter = ref('ACTIVE')
 const phaseFilters = [
   { value: 'ACTIVE', label: '未结束' },
@@ -27,6 +30,7 @@ const phaseFilters = [
   { value: ActivityPhase.FINISHED, label: '已结束' },
 ]
 
+// 报名成功后重新加载列表，使名额与阶段展示保持最新。
 async function register(activity) {
   return run(async () => {
     if (registrationActionForPhase(activity.phase).disabled) return
@@ -49,6 +53,10 @@ onMounted(load)
   <el-card class="page-card">
     <h1 class="page-title">活动广场</h1>
     <div class="toolbar">
+      <el-input v-model="keyword" placeholder="搜索活动标题或主办社团" aria-label="活动标题或主办社团" clearable style="width: 360px" @keyup.enter="search" @clear="search" />
+      <el-button type="primary" @click="search">搜索</el-button>
+    </div>
+    <div class="toolbar">
       <span>活动阶段</span>
       <el-radio-group v-model="phaseFilter" size="small">
         <el-radio-button
@@ -63,8 +71,12 @@ onMounted(load)
       <el-table-column prop="title" label="活动" width="220" />
       <el-table-column prop="clubName" label="所属社团" width="180" />
       <el-table-column prop="location" label="地点" width="150" />
-      <el-table-column prop="signupEndAt" label="报名截止" width="180" />
-      <el-table-column prop="startAt" label="开始时间" width="180" />
+      <el-table-column prop="signupEndAt" label="报名截止" width="180">
+        <template #default="scope">{{ formatDateTime(scope.row.signupEndAt) }}</template>
+      </el-table-column>
+      <el-table-column prop="startAt" label="开始时间" width="180">
+        <template #default="scope">{{ formatDateTime(scope.row.startAt) }}</template>
+      </el-table-column>
       <el-table-column label="阶段" width="130">
         <template #default="scope">{{ activityPhaseLabel(scope.row.phase) }}</template>
       </el-table-column>

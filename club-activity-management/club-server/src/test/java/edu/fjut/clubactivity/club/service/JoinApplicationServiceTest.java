@@ -120,10 +120,10 @@ class JoinApplicationServiceTest {
         var page = applicationService.listForUser(studentId, new PageQuery(1, 1));
         assertThat(page.total()).isEqualTo(2);
         assertThat(page.records()).extracting("id").containsExactly(second);
-        var empty = applicationService.listForLeader(leaderId, new PageQuery(3, 1));
+        var empty = applicationService.listForLeader(leaderId, new PageQuery(3, 1), "ALL");
         assertThat(empty.total()).isEqualTo(2);
         assertThat(empty.records()).isEmpty();
-        assertThat(applicationService.listForLeader(outsiderLeaderId, new PageQuery(1, 10)).records()).isEmpty();
+        assertThat(applicationService.listForLeader(outsiderLeaderId, new PageQuery(1, 10), "ALL").records()).isEmpty();
     }
 
     private String uniqueNo(String prefix) {

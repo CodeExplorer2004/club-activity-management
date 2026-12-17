@@ -10,6 +10,7 @@ const router = useRouter()
 const { submitting, run } = useSubmission()
 
 async function logout() {
+  // 即使注销接口失败也必须清空本地登录态并回到登录页，避免遗留半失效会话。
   return run(async () => {
     try {
       await http.post('/auth/logout')

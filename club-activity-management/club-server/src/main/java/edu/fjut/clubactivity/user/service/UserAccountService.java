@@ -1,5 +1,8 @@
 package edu.fjut.clubactivity.user.service;
 public interface UserAccountService {
+    /** 更新当前用户真实姓名。 */
     void updateProfile(long userId, String realName);
+
+    /** 校验原密码后修改密码；CAS 更新防并发覆盖，提交后注销该用户所有会话。 */
     void changePassword(long userId, String oldPassword, String newPassword);
 }

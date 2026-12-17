@@ -162,9 +162,9 @@ it('activity phase changes reset server paging and display server-filtered recor
   await nextTick()
   await settle()
   expect(requests).toEqual([
-    { page: 1, size: 10, phase: 'ACTIVE' },
-    { page: 3, size: 10, phase: 'ACTIVE' },
-    { page: 1, size: 10, phase: 'FINISHED' },
+    { page: 1, size: 10, phase: 'ACTIVE', keyword: '' },
+    { page: 3, size: 10, phase: 'ACTIVE', keyword: '' },
+    { page: 1, size: 10, phase: 'FINISHED', keyword: '' },
   ])
   expect(page.activities).toEqual([{ id: 5, phase: 'FINISHED' }])
 })

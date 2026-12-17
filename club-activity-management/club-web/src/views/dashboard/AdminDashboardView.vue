@@ -11,10 +11,12 @@ let chart
 let observer
 let disposed = false
 
+// 管理端统计概览：加载后初始化 ECharts 柱状图，并用 ResizeObserver 跟随容器缩放。
 async function load() {
   loading.value = true
   try {
     const response = await dashboardApi.summary()
+    // 请求返回时组件可能已卸载，disposed 标记用于阻止对已销毁 DOM 的访问。
     if (disposed) return
     summary.value = response.data
     await nextTick()

@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+/** 负责人审批入社申请的请求；驳回时理由必填，通过时理由可省略。 */
 @Schema(description = "入社审批请求")
 public record JoinApplicationAuditDTO(
         @NotNull(message = "审批决定不能为空")

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+/** 管理员创建社团的请求；负责人必须是已启用且拥有学生角色的用户。 */
 @Schema(description = "创建社团请求")
 public record ClubAddDTO(
         @NotBlank(message = "社团名称不能为空")

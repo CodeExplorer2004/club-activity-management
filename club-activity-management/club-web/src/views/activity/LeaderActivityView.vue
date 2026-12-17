@@ -11,9 +11,11 @@ import { activityApi } from '../../api/activity'
 import { usePagedOptions } from '../../composables/usePagedOptions'
 import { clubApi } from '../../api/club'
 import { activityAuditStatusLabel, activityPhaseLabel } from '../../utils/activityPresentation'
+import { formatDateTime } from '../../utils/dateTime'
 
 const { submitting, run } = useSubmission()
 
+// 负责人活动管理：草稿与被驳回活动可编辑并提交审核，待审活动可撤回，尚未开始的活动可取消。
 const { records: activities, total, page, size, loading, load } = usePagedList(activityApi.leaderList)
 const { options: clubs, loading: clubLoading, hasMore: moreClubs, search: searchClubs, more: loadMoreClubs } = usePagedOptions(clubApi.leaderList)
 const formVisible = ref(false)
@@ -40,6 +42,7 @@ function openCreate() {
   formVisible.value = true
 }
 
+// 编辑时把当前社团直接放入选项，避免额外搜索后原社团不在列表中导致下拉显示为空。
 function openEdit(activity) {
   editingId.value = activity.id
   clubs.value = [{ id: activity.clubId, name: activity.clubName }]
@@ -63,6 +66,7 @@ function openDetail(activity) {
   detailVisible.value = true
 }
 
+// 新建时提交创建接口生成草稿，编辑时按原 ID 更新；保存后刷新列表。
 async function saveActivity() {
   const validationError = validateForm('activity', form)
   if (validationError) { ElMessage.warning(validationError); return }
@@ -95,6 +99,7 @@ async function withdraw(row) {
   })
 }
 
+// 取消活动需要填写原因并提示不可恢复，取消弹窗只是前端确认，不提交请求。
 async function cancelActivity(row) {
   return run(async () => {
     let reason
@@ -196,10 +201,10 @@ onMounted(load)
       <el-descriptions-item label="人数上限">{{ selectedActivity.capacity }}</el-descriptions-item>
       <el-descriptions-item label="活动地点" :span="2">{{ selectedActivity.location }}</el-descriptions-item>
       <el-descriptions-item label="活动详情" :span="2">{{ selectedActivity.description }}</el-descriptions-item>
-      <el-descriptions-item label="报名开始">{{ selectedActivity.signupStartAt }}</el-descriptions-item>
-      <el-descriptions-item label="报名截止">{{ selectedActivity.signupEndAt }}</el-descriptions-item>
-      <el-descriptions-item label="活动开始">{{ selectedActivity.startAt }}</el-descriptions-item>
-      <el-descriptions-item label="活动结束">{{ selectedActivity.endAt }}</el-descriptions-item>
+      <el-descriptions-item label="报名开始">{{ formatDateTime(selectedActivity.signupStartAt) }}</el-descriptions-item>
+      <el-descriptions-item label="报名截止">{{ formatDateTime(selectedActivity.signupEndAt) }}</el-descriptions-item>
+      <el-descriptions-item label="活动开始">{{ formatDateTime(selectedActivity.startAt) }}</el-descriptions-item>
+      <el-descriptions-item label="活动结束">{{ formatDateTime(selectedActivity.endAt) }}</el-descriptions-item>
       <el-descriptions-item v-if="selectedActivity.rejectReason" label="驳回理由" :span="2">
         {{ selectedActivity.rejectReason }}
       </el-descriptions-item>

@@ -42,6 +42,7 @@ public class AuthServiceImpl implements AuthService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    /** 学号注册：校验学号唯一与 BCrypt 72 字节上限，写入后默认授予学生角色。 */
     @Transactional
     @Override
     public long register(UserRegisterDTO request) {
@@ -69,6 +70,7 @@ public class AuthServiceImpl implements AuthService {
         return user.getId();
     }
 
+    /** 学号密码登录，成功创建 Sa-Token 会话并返回 token 与当前用户信息。 */
     @Override
     @Transactional
     public UserLoginVO login(UserLoginDTO request) {
@@ -87,6 +89,7 @@ public class AuthServiceImpl implements AuthService {
         return new UserLoginVO(tokenInfo.getTokenName(), tokenInfo.getTokenValue(), toResponse(user));
     }
 
+    /** 返回当前登录用户；若账号已停用或不存在则注销会话并返回 401。 */
     @Override
     public CurrentUserVO currentUser() {
         StpUtil.checkLogin();
@@ -99,6 +102,7 @@ public class AuthServiceImpl implements AuthService {
         return toResponse(user);
     }
 
+    /** 注销当前请求的登录会话。 */
     @Override
     public void logout() {
         StpUtil.checkLogin();

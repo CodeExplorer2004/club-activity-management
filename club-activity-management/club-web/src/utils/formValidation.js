@@ -1,5 +1,6 @@
 import { isValidStudentNo } from './studentNo'
 
+/** 表单前置校验：必填项、长度上限、学号与密码格式以及活动时间顺序，与后端校验规则保持一致。 */
 export function validateForm(type, form) {
   const required = {
     login: [['studentNo', '账号'], ['password', '密码']],
@@ -33,6 +34,7 @@ export function validateForm(type, form) {
     if (!Number.isInteger(form.capacity) || form.capacity < 1) return '人数上限至少为1'
     const times = [form.signupStartAt, form.signupEndAt, form.startAt, form.endAt].map((time) => time ? new Date(time).getTime() : NaN)
     if (times.some((time) => !Number.isFinite(time))) return '请完整填写活动和报名时间'
+    // 按 报名开始 < 报名截止 < 活动开始 < 活动结束 严格递增，前端只比较时间戳，时区换算交给后端。
     if (!(times[0] < times[1] && times[1] < times[2] && times[2] < times[3])) return '时间顺序应为报名开始 < 报名截止 < 活动开始 < 活动结束'
   }
   if (type === 'review' && (!Number.isInteger(form.score) || form.score < 1 || form.score > 5)) return '评分必须在1到5之间'

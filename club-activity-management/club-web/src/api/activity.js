@@ -1,5 +1,6 @@
 import { http } from '../utils/http'
 
+// 活动相关接口封装，路径与后端控制器一一对应，角色限制由后端再次校验。
 export const activityApi = {
   list: (params) => http.get('/activities', { params }),
   leaderList: (params) => http.get('/leader/activities', { params }),
@@ -12,6 +13,7 @@ export const activityApi = {
   decide: (id, decision, reason) => http.patch(`/admin/activities/${id}/decision`, { decision, reason }),
   register: (id) => http.post(`/activities/${id}/registrations`),
   myRegistrations: (params) => http.get('/me/registrations', { params }),
+  myActivity: (id) => http.get(`/me/activities/${id}`),
   myReviews: (params) => http.get('/me/reviews', { params }),
   leaderFeedback: (id, params) => http.get(`/leader/activities/${id}/reviews`, { params }),
   adminFeedback: (id, params) => http.get(`/admin/activities/${id}/reviews`, { params }),

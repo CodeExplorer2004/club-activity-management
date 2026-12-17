@@ -33,11 +33,13 @@ public class UserQueryServiceImpl implements UserQueryService {
         this.roleMapper = roleMapper;
     }
 
+    /** 分页搜索用户；学号或姓名模糊匹配，keyword 为空时返回全部用户。 */
     @Override
     public PageResult<UserSummaryVO> search(String keyword, PageQuery page) {
         return query(keyword, page, false);
     }
 
+    /** 分页查询社团负责人候选人；仅含启用且拥有学生角色的用户。 */
     @Override
     public PageResult<UserSummaryVO> leaderCandidates(String keyword, PageQuery page) {
         return query(keyword, page, true);

@@ -23,6 +23,7 @@ import edu.fjut.clubactivity.user.mapper.UserMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -51,6 +52,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         this.businessClock = businessClock;
     }
 
+    /** 学生申请加入启用中的社团；锁社团行串行检查成员与待审申请，唯一约束兜底并发重复提交。 */
     @Transactional
     @Override
     public long apply(long clubId, long userId, String reason) {
@@ -87,6 +89,21 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         return application.getId();
     }
 
+    /** 与审批、交接及重新申请共用社团锁；条件更新保证竞争中只有一方能处理原待审记录。 */
+    @Transactional
+    @Override
+    public void withdraw(long applicationId, long userId) {
+        JoinApplication application = applicationMapper.selectById(applicationId);
+        if (application == null) throw BusinessException.notFound("入社申请不存在");
+        if (application.getUserId() != userId) throw BusinessException.forbidden("只能撤回自己的入社申请");
+        clubMapper.selectForUpdate(application.getClubId());
+        int updated = applicationMapper.update(null, Wrappers.<JoinApplication>lambdaUpdate()
+                .eq(JoinApplication::getId, applicationId).eq(JoinApplication::getStatus, JoinApplicationStatus.PENDING.code())
+                .set(JoinApplication::getStatus, JoinApplicationStatus.WITHDRAWN.code()));
+        if (updated == 0) throw BusinessException.badRequest("只有待审核的入社申请可以撤回，请刷新状态");
+    }
+
+    /** 负责人审批入团申请；锁社团行后以状态条件更新，通过时激活成员关系，防止重复处理。 */
     @Transactional
     @Override
     public void decide(long applicationId, long leaderId, JoinApplicationAuditDTO request) {
@@ -125,17 +142,23 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         }
     }
 
+    /** 状态和社团归属均在分页前过滤，ALL 也不能越过本人负责社团的范围。 */
     @Override
-    public PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query) {
+    public PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query, String status) {
+        if (!"ALL".equals(status) && Arrays.stream(JoinApplicationStatus.values()).noneMatch(value -> value.code().equals(status))) {
+            throw BusinessException.badRequest("入社申请状态不正确");
+        }
         var filter = Wrappers.<JoinApplication>lambdaQuery()
                 .exists("""
                         select 1 from club_info c where c.id = club_join_application.club_id
                         and c.leader_user_id = {0} and c.status = {1}
                         """, leaderId, ClubStatus.ACTIVE.code())
+                .eq(!"ALL".equals(status), JoinApplication::getStatus, status)
                 .orderByDesc(JoinApplication::getCreatedAt).orderByDesc(JoinApplication::getId);
         return toResponses(PageResult.from(applicationMapper.selectPage(query.toPage(), filter)));
     }
 
+    /** 分页查询用户自己提交的入团申请。 */
     @Override
     public PageResult<JoinApplicationVO> listForUser(long userId, PageQuery query) {
         return toResponses(PageResult.from(applicationMapper.selectPage(query.toPage(), Wrappers.<JoinApplication>lambdaQuery()
@@ -144,6 +167,7 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
     }
 
     private void activateMembership(long clubId, long userId) {
+        // 锁已有成员行，复用此前退出留下的记录，避免同一(社团,用户)出现多条成员行。
         ClubMember member = memberMapper.selectOne(Wrappers.<ClubMember>lambdaQuery()
                 .eq(ClubMember::getClubId, clubId)
                 .eq(ClubMember::getUserId, userId).last("for update"));

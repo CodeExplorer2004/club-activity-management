@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 管理员社团管理接口，负责社团创建、修改与负责人交接。 */
 @Tag(name = "管理员-社团管理", description = "需要 ADMIN 角色")
 @SecurityRequirement(name = "satoken")
 @Validated
@@ -40,6 +41,7 @@ public class AdminClubController {
         this.clubService = clubService;
     }
 
+    /** 分页查询全部社团，含负责人身份信息，仅供管理端使用。 */
     @GetMapping
     @Operation(summary = "获取管理端社团列表")
     public Result<PageResult<AdminClubVO>> list(@Valid @ModelAttribute PageQuery page) {
@@ -47,6 +49,7 @@ public class AdminClubController {
         return Result.success(clubService.listForAdmin(page));
     }
 
+    /** 将社团负责人交接给指定用户，原负责人同步退出该社团。 */
     @PatchMapping("/{clubId}/leader")
     @Operation(summary = "交接负责人并使原负责人退出该社团")
     public Result<Void> transferLeader(@PathVariable @Positive long clubId, @Valid @RequestBody LeaderTransferDTO request) {
@@ -55,6 +58,7 @@ public class AdminClubController {
         return Result.success();
     }
 
+    /** 修改社团的名称与简介。 */
     @PutMapping("/{clubId}")
     @Operation(summary = "修改社团名称与简介")
     public Result<Void> update(@PathVariable @Positive long clubId, @Valid @RequestBody ClubUpdateDTO request) {
@@ -63,6 +67,7 @@ public class AdminClubController {
         return Result.success();
     }
 
+    /** 创建社团并指定一名启用中的学生作为负责人。 */
     @PostMapping
     @Operation(summary = "创建社团并指定负责人")
     public Result<ClubAddVO> create(@Valid @RequestBody ClubAddDTO request) {

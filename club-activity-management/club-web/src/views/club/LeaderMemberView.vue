@@ -6,14 +6,17 @@ import { usePagedOptions } from '../../composables/usePagedOptions'
 import ListPagination from '../../components/ListPagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSubmission } from '../../composables/useSubmission'
+import { formatDateTime } from '../../utils/dateTime'
 
 const clubId = ref(null)
 const { submitting, run } = useSubmission()
+// 成员列表依赖已选社团：未选社团时返回空分页，切换社团时清空旧成员并重新加载。
 const { options: clubs, loading: clubsLoading, hasMore, search: searchClubs, more } = usePagedOptions(clubApi.leaderList)
 const { records: members, total, page, size, loading, load, search } = usePagedList((params) => clubId.value
   ? clubApi.members(clubId.value, params) : Promise.resolve({ data: { records: [], total: 0 } }))
 watch(clubId, () => { members.value = []; total.value = 0; page.value = 1; load() })
 onMounted(() => searchClubs())
+// 移除前记住发起操作时的社团 ID，避免确认弹窗期间用户切换社团导致移错人。
 async function removeMember(row) {
   const requestedClub = clubId.value
   return run(async () => {
@@ -40,7 +43,9 @@ async function removeMember(row) {
       <el-table-column prop="studentNo" label="学号" width="150" />
       <el-table-column prop="realName" label="姓名" />
       <el-table-column label="社团内身份" width="140"><template #default="{ row }">{{ row.memberRole === 'LEADER' ? '负责人' : '成员' }}</template></el-table-column>
-      <el-table-column prop="joinedAt" label="加入时间" width="190" />
+      <el-table-column prop="joinedAt" label="加入时间" width="190">
+        <template #default="{ row }">{{ formatDateTime(row.joinedAt) }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="110"><template #default="{ row }"><el-button v-if="row.memberRole === 'MEMBER'" type="danger" link :disabled="submitting" @click="removeMember(row)">移除成员</el-button></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />

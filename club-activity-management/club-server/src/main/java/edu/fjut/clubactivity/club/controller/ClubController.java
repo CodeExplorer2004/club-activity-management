@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 不登录也可以浏览已启用社团。 */
@@ -30,12 +31,14 @@ public class ClubController {
         this.clubService = clubService;
     }
 
+    /** 按名称关键词分页查询已启用社团，不返回负责人个人身份信息。 */
     @GetMapping
     @Operation(summary = "获取社团列表")
-    public Result<PageResult<ClubVO>> list(@Valid @ModelAttribute PageQuery page) {
-        return Result.success(clubService.listPublished(page));
+    public Result<PageResult<ClubVO>> list(@Valid @ModelAttribute PageQuery page, @RequestParam(defaultValue = "") String keyword) {
+        return Result.success(clubService.listPublished(page, keyword));
     }
 
+    /** 查询已启用社团详情，停用或不存在时按未找到处理。 */
     @GetMapping("/{id}")
     @Operation(summary = "获取社团详情")
     public Result<ClubVO> detail(@Parameter(description = "社团 ID", example = "1") @PathVariable @Positive long id) {

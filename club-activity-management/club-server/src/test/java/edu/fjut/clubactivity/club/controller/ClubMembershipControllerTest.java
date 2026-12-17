@@ -55,6 +55,46 @@ class ClubMembershipControllerTest {
     }
 
     @Test
+    void leaderApplicationsDefaultToPendingAndFilterBeforePagingWithoutLeakingOtherClubs() throws Exception {
+        long rejected = applications.apply(firstClub, studentId, "首次申请");
+        applications.decide(rejected, leaderId, new JoinApplicationAuditDTO(AuditDecision.REJECT, "补充信息"));
+        long withdrawn = applications.apply(firstClub, studentId, "再次申请");
+        applications.withdraw(withdrawn, studentId);
+        long approved = applications.apply(firstClub, studentId, "完整申请");
+        applications.decide(approved, leaderId, new JoinApplicationAuditDTO(AuditDecision.APPROVE, null));
+        long nextStudent = auth.register(new UserRegisterDTO("queryStudent", "待审学生", "Password123"));
+        long firstPending = applications.apply(firstClub, nextStudent, "待审一");
+        long secondPending = applications.apply(secondClub, nextStudent, "待审二");
+        long otherLeader = auth.register(new UserRegisterDTO("queryOtherLeader", "其他负责人", "Password123"));
+        long admin = users.selectOne(Wrappers.<User>lambdaQuery().eq(User::getStudentNo, "admin")).getId();
+        long otherClub = clubs.create(new ClubAddDTO("其他查询社团", "隔离", otherLeader), admin);
+        applications.apply(otherClub, nextStudent, "其他社团待审");
+        String path = "/api/leader/join-applications";
+        String token = token("2026120901", "Password123");
+        mvc.perform(get(path).header("satoken", token).param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records[0].id").value(secondPending));
+        mvc.perform(get(path).header("satoken", token).param("status", "PENDING").param("size", "1").param("page", "2"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records[0].id").value(firstPending));
+        mvc.perform(get(path).header("satoken", token).param("status", "ALL").param("size", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(5));
+        for (String filter : java.util.List.of("APPROVED", "REJECTED", "WITHDRAWN")) {
+            mvc.perform(get(path).header("satoken", token).param("status", filter))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                    .andExpect(jsonPath("$.data.records[0].status").value(filter));
+        }
+        mvc.perform(get(path).header("satoken", token).param("status", "PENDING").param("page", "99"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records").isEmpty());
+        mvc.perform(get(path).header("satoken", token).param("status", "unknown"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("satoken", token("2026120902", "Password123")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void onlyApprovedMembershipAppearsAndCannotChooseAnotherUser() throws Exception {
         long application = applications.apply(firstClub, studentId, "加入阅读");
         String token = token("2026120902", "Password123");

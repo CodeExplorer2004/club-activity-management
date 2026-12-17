@@ -56,6 +56,7 @@ public class ClubServiceImpl implements ClubService {
         this.applications = applications;
     }
 
+    /** 管理员创建社团并把指定学生设为负责人；同时授予负责人角色、写入成员关系。 */
     @Transactional
     @Override
     public long create(ClubAddDTO request, long adminId) {
@@ -100,6 +101,11 @@ public class ClubServiceImpl implements ClubService {
         return club.getId();
     }
 
+    /**
+     * 管理员交接社团负责人。
+     * 旧负责人退出成员关系（若不再负责任何社团则撤销 LEADER 角色），新负责人写入成员关系并授予 LEADER 角色，
+     * 同时通过其在该社团的待审入社申请。锁社团行、按用户 ID 顺序锁双方用户行，避免并发交接死锁。
+     */
     @Override
     @Transactional
     public void transferLeader(long clubId, long nextLeaderId, long adminId) {
@@ -140,6 +146,7 @@ public class ClubServiceImpl implements ClubService {
         }
     }
 
+    /** 管理员修改社团名称与简介；名称唯一同时由先查与唯一约束兜底。 */
     @Override
     public void update(long clubId, ClubUpdateDTO request) {
         if (clubMapper.selectById(clubId) == null) throw BusinessException.notFound("社团不存在");
@@ -155,13 +162,17 @@ public class ClubServiceImpl implements ClubService {
         }
     }
 
+    /** 名称条件在分页前生效，空白关键词等同于不筛选。 */
     @Override
-    public PageResult<ClubVO> listPublished(PageQuery query) {
-        return PageResult.from(clubMapper.selectPage(query.toPage(), Wrappers.<Club>lambdaQuery()
+    public PageResult<ClubVO> listPublished(PageQuery query, String keyword) {
+        var filter = Wrappers.<Club>lambdaQuery()
                 .eq(Club::getStatus, ClubStatus.ACTIVE.code())
-                .orderByDesc(Club::getCreatedAt).orderByDesc(Club::getId))).map(this::toResponse);
+                .orderByDesc(Club::getCreatedAt).orderByDesc(Club::getId);
+        if (StringUtils.hasText(keyword)) filter.like(Club::getClubName, keyword.trim());
+        return PageResult.from(clubMapper.selectPage(query.toPage(), filter)).map(this::toResponse);
     }
 
+    /** 管理员分页查询全部社团，并批量补齐负责人学号与姓名。 */
     @Override
     public PageResult<AdminClubVO> listForAdmin(PageQuery query) {
         var result = PageResult.from(clubMapper.selectPage(query.toPage(), Wrappers.<Club>lambdaQuery()
@@ -177,6 +188,7 @@ public class ClubServiceImpl implements ClubService {
         });
     }
 
+    /** 负责人分页查询自己负责的启用社团，可按社团名称模糊过滤。 */
     @Override
     public PageResult<ClubVO> listForLeader(long leaderId, PageQuery query, String keyword) {
         var filter = Wrappers.<Club>lambdaQuery().eq(Club::getLeaderUserId, leaderId)
@@ -186,6 +198,7 @@ public class ClubServiceImpl implements ClubService {
         return PageResult.from(clubMapper.selectPage(query.toPage(), filter)).map(this::toResponse);
     }
 
+    /** 查看启用中的社团详情；已停用社团按不存在处理。 */
     @Override
     public ClubVO detail(long clubId) {
         Club club = clubMapper.selectById(clubId);
@@ -195,6 +208,7 @@ public class ClubServiceImpl implements ClubService {
         return toResponse(club);
     }
 
+    /** 校验社团启用且用户为现任负责人，否则抛出权限异常。 */
     @Override
     public void requireLeader(long clubId, long userId) {
         Club club = clubMapper.selectById(clubId);

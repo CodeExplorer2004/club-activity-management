@@ -17,6 +17,11 @@ public class UserAccountServiceImpl implements UserAccountService {
     private final PasswordEncoder encoder;
     public UserAccountServiceImpl(UserMapper users, PasswordEncoder encoder) { this.users = users; this.encoder = encoder; }
 
+    /**
+     * 修改本人密码。
+     * 校验原密码与 BCrypt 72 字节上限；更新时以旧密码哈希作为条件做 CAS 防并发覆盖，
+     * 并在事务提交后注销该用户所有会话，避免旧会话在改密后继续有效。
+     */
     @Override
     @Transactional
     public void changePassword(long userId, String oldPassword, String newPassword) {
@@ -28,11 +33,13 @@ public class UserAccountServiceImpl implements UserAccountService {
                 .eq(User::getPasswordHash, user.getPasswordHash()).set(User::getPasswordHash, encoder.encode(newPassword)));
         if (updated == 0) throw BusinessException.badRequest("密码已变更，请重新登录");
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            /** 事务提交成功后再注销全部会话，回滚时不误踢用户。 */
             @Override
             public void afterCommit() { StpUtil.logout(userId); }
         });
     }
 
+    /** 更新当前用户的真实姓名。 */
     @Override
     public void updateProfile(long userId, String realName) {
         users.update(null, Wrappers.<User>lambdaUpdate().eq(User::getId, userId).set(User::getRealName, realName.trim()));

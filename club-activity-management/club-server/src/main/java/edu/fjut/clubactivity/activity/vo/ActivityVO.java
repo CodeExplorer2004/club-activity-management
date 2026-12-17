@@ -3,6 +3,7 @@ package edu.fjut.clubactivity.activity.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 
+/** 活动展示对象；phase 为按当前业务时间计算的实时阶段，canCancel 仅表示业务上允许取消。 */
 @Schema(description = "活动信息")
 public record ActivityVO(
         @Schema(description = "记录 ID")

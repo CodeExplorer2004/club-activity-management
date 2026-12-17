@@ -1,6 +1,9 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
+/**
+ * 分页列表通用逻辑：用自增请求号丢弃过期响应，加载失败时清空列表并交给 onError 提示。
+ */
 export function usePagedList(fetchPage, onError = (error) => ElMessage.error(error.response?.data?.message || error.message || '加载失败')) {
   const records = ref([])
   const responseData = ref(null)

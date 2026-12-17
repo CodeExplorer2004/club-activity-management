@@ -20,6 +20,7 @@ const newLeaderId = ref(null)
 const form = reactive({ name: '', description: '', leaderUserId: null })
 const { options: leaderOptions, loading: leaderLoading, hasMore: moreLeaders, search: searchLeaders, more: loadMoreLeaders } = usePagedOptions(userApi.leaderCandidates)
 
+// 管理端社团管理：同一个表单在新增与编辑间切换，编辑时只提交名称与简介，不提交负责人。
 async function createClub() {
   const validationError = validateForm('club', form)
   if (validationError) { ElMessage.warning(validationError); return }
@@ -52,6 +53,7 @@ function openTransfer(row) {
   transferVisible.value = true
   searchLeaders()
 }
+// 交接负责人时先排除原负责人，避免提交与当前相同的负责人。
 async function transferLeader() {
   if (!newLeaderId.value || newLeaderId.value === transferTarget.value.leaderUserId) { ElMessage.warning('请选择其他已启用学生'); return }
   return run(async () => {

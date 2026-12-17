@@ -10,23 +10,27 @@ import ListPagination from '../../components/ListPagination.vue'
 import { activityPhaseLabel, registrationStatusLabel } from '../../utils/activityPresentation'
 
 const activityId = ref(null)
+const keyword = ref('')
 const initialActivity = ref(null)
 const activitiesLoaded = ref(false)
 const hasInProgressActivity = ref(false)
+// 记录当前报名名单对应的活动 ID，避免切换活动后旧名单还能触发签到。
 const loadedActivityId = ref(null)
 const { submitting, run } = useSubmission()
 const { options: activities, loading: activityLoading, hasMore: moreActivities, search: searchActivities, more: loadMoreActivities } = usePagedOptions(activityApi.leaderList)
-const { records: registrations, total, page, size, loading, load: loadRegistrations } = usePagedList(async (params) => {
+const { records: registrations, total, page, size, loading, load: loadRegistrations, search: searchRegistrations } = usePagedList(async (params) => {
   const requestedId = activityId.value
   if (!requestedId) return { data: { records: [], total: 0 } }
-  const response = await activityApi.registrations(requestedId, params)
+  const response = await activityApi.registrations(requestedId, { ...params, keyword: keyword.value.trim() })
   if (activityId.value === requestedId) loadedActivityId.value = requestedId
   return response
 })
 const selectedActivity = computed(() => activities.value.find((activity) => activity.id === activityId.value) || (initialActivity.value?.id === activityId.value ? initialActivity.value : null))
-const registrationEmptyText = computed(() => activityId.value ? '暂无报名学生' : '请先选择活动')
+const registrationEmptyText = computed(() => !activityId.value ? '请先选择活动' : keyword.value.trim() ? '没有匹配的报名学生' : '暂无报名学生')
 
 watch(activityId, () => {
+  // 换活动时清空查人条件，旧查询的慢响应仍由 usePagedList 统一丢弃。
+  keyword.value = ''
   registrations.value = []
   total.value = 0
   page.value = 1
@@ -34,6 +38,7 @@ watch(activityId, () => {
   loadRegistrations()
 })
 
+// 初次加载时优先选中一个进行中的活动（额外请求 size=1），没有时仅提示但不能签到。
 async function loadActivities() {
   await searchActivities()
   try {
@@ -48,6 +53,7 @@ async function loadActivities() {
   } catch (error) { ElMessage.error(error.response?.data?.message || '加载活动失败') }
 }
 
+// 签到前再次确认名单属于当前活动且活动正在进行，防止界面滞后导致误操作。
 async function checkIn(row) {
   if (loadedActivityId.value !== activityId.value) { ElMessage.warning('请先重新加载当前活动的报名名单'); return }
   if (selectedActivity.value?.phase !== ActivityPhase.IN_PROGRESS) { ElMessage.warning('只能在活动进行期间签到'); return }
@@ -78,6 +84,10 @@ onMounted(loadActivities)
       <el-tag v-if="selectedActivity" :type="selectedActivity.phase === ActivityPhase.IN_PROGRESS ? 'success' : 'info'">
         {{ activityPhaseLabel(selectedActivity.phase) }}
       </el-tag>
+    </div>
+    <div class="toolbar">
+      <el-input v-model="keyword" :disabled="!activityId" placeholder="输入学号或姓名查找报名学生" aria-label="学号或姓名" clearable style="width: 360px" @keyup.enter="searchRegistrations" @clear="searchRegistrations" />
+      <el-button type="primary" :disabled="!activityId" @click="searchRegistrations">搜索</el-button>
     </div>
     <el-alert
       v-if="activitiesLoaded && !hasInProgressActivity"

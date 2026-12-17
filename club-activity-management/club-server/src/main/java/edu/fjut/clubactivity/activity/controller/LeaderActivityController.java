@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 社团负责人活动管理接口，服务层按当前登录用户的社团归属做数据隔离。 */
 @Tag(name = "负责人-活动管理", description = "需要 LEADER 角色，仅管理本人负责社团的活动")
 @SecurityRequirement(name = "satoken")
 @RestController
@@ -36,6 +37,7 @@ public class LeaderActivityController {
         this.activityService = activityService;
     }
 
+    /** 分页查询本人负责社团下的活动，含未发布草稿与待审记录。 */
     @GetMapping
     @Operation(summary = "获取所负责社团的活动")
     public Result<PageResult<ActivityVO>> list(@Valid PageQuery page, @RequestParam(defaultValue = "ALL") String phase) {
@@ -43,6 +45,7 @@ public class LeaderActivityController {
         return Result.success(activityService.listForLeader(StpUtil.getLoginIdAsLong(), page, phase));
     }
 
+    /** 创建活动草稿并返回新记录 ID，草稿需再提交审核才对外可见。 */
     @PostMapping
     @Operation(summary = "创建活动草稿")
     public Result<ActivityAddVO> create(@Valid @RequestBody ActivityAddDTO request) {
@@ -51,6 +54,7 @@ public class LeaderActivityController {
         return Result.success(new ActivityAddVO(id));
     }
 
+    /** 修改本人负责活动的草稿或被驳回内容，其他状态不可编辑。 */
     @PutMapping("/{id}")
     @Operation(summary = "修改活动草稿或被驳回的活动")
     public Result<Void> update(@Parameter(description = "活动 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long id,
@@ -60,6 +64,7 @@ public class LeaderActivityController {
         return Result.success();
     }
 
+    /** 取消尚未开始的活动，原因必填，关联的有效报名会一并取消。 */
     @PostMapping("/{id}/cancel")
     @Operation(summary = "取消尚未开始的待审或已通过活动，并取消其有效报名")
     public Result<Void> cancel(@PathVariable @jakarta.validation.constraints.Positive long id, @Valid @RequestBody ActivityCancelDTO request) {
@@ -68,6 +73,7 @@ public class LeaderActivityController {
         return Result.success();
     }
 
+    /** 撤回待审核申请，活动退回草稿状态以便继续修改。 */
     @PostMapping("/{id}/withdraw")
     @Operation(summary = "撤回本人负责活动的待审核申请，恢复草稿")
     public Result<Void> withdraw(@PathVariable @jakarta.validation.constraints.Positive long id) {
@@ -76,6 +82,7 @@ public class LeaderActivityController {
         return Result.success();
     }
 
+    /** 提交草稿或被驳回活动进入待审核队列。 */
     @PostMapping("/{id}/submit")
     @Operation(summary = "提交活动审核")
     public Result<Void> submit(@Parameter(description = "活动 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long id) {

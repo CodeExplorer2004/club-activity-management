@@ -42,6 +42,7 @@ public class UserInitializer implements ApplicationRunner {
         this.demoAdminPassword = demoAdminPassword;
     }
 
+    /** 应用启动时幂等补齐角色；仅显式配置演示密码时才创建默认管理员。 */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {

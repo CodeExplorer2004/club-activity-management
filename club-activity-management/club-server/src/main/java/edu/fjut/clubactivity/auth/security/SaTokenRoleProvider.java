@@ -15,12 +15,14 @@ public class SaTokenRoleProvider implements StpInterface {
         this.userRoleMapper = userRoleMapper;
     }
 
+    /** 当前项目只做角色鉴权，不返回细粒度权限。 */
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
         // MVP 只使用角色鉴权；细粒度权限可在后续迭代从权限表加载。
         return List.of();
     }
 
+    /** 从用户角色关系表读取该登录用户的全局角色编码，供 Sa-Token 角色校验使用。 */
     @Override
     public List<String> getRoleList(Object loginId, String loginType) {
         return userRoleMapper.selectRoleCodes(Long.parseLong(loginId.toString()));

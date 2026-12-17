@@ -1,5 +1,6 @@
 import { ActivityPhase } from '../constants/business'
 
+// 活动阶段、审核状态、报名状态的展示文案与报名按钮可用性规则。
 const ACTIVITY_PHASE_LABELS = Object.freeze({
   NOT_OPEN: '报名未开始',
   REGISTRATION_OPEN: '报名中',
@@ -42,6 +43,7 @@ export function registrationStatusLabel(value) {
   return REGISTRATION_STATUS_LABELS[value] ?? value
 }
 
+/** 阶段筛选：ALL 返回全部，ACTIVE 排除已结束和已取消，其余按阶段精确匹配。 */
 export function filterActivitiesByPhase(activities, filter) {
   if (filter === 'ALL') return activities
   if (filter === 'ACTIVE') return activities.filter((activity) => activity.phase !== ActivityPhase.FINISHED && activity.phase !== 'CANCELLED')

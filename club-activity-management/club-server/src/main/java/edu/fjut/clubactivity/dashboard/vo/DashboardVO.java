@@ -3,6 +3,7 @@ package edu.fjut.clubactivity.dashboard.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
+/** 管理员总览统计；活动数只统计已通过审核的活动，报名数只统计有效报名与已签到。 */
 @Schema(description = "管理端统计概览")
 public record DashboardVO(
         @Schema(description = "用户总数")

@@ -45,6 +45,7 @@ public class DashboardServiceImpl implements DashboardService {
         this.reviewMapper = reviewMapper;
     }
 
+    /** 管理员总览统计；活动数只算审核通过的，报名数只算有效报名与已签到。 */
     @Override
     public DashboardVO adminSummary() {
         long clubCount = clubMapper.selectCount(Wrappers.<Club>lambdaQuery()

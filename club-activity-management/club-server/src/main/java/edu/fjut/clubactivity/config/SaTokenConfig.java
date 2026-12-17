@@ -23,6 +23,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
         this.authInterceptor = authInterceptor;
     }
 
+    /** 把认证拦截器挂载到全部 /api 接口上，统一处理登录与账号状态。 */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor).addPathPatterns("/api/**");

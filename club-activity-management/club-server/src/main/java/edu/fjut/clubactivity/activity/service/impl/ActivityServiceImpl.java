@@ -15,6 +15,7 @@ import edu.fjut.clubactivity.activity.mapper.ActivityMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityRegistrationMapper;
 import edu.fjut.clubactivity.activity.service.ActivityService;
 import edu.fjut.clubactivity.activity.vo.ActivityVO;
+import edu.fjut.clubactivity.activity.vo.MyActivityVO;
 import edu.fjut.clubactivity.club.entity.Club;
 import edu.fjut.clubactivity.club.enums.ClubStatus;
 import edu.fjut.clubactivity.club.mapper.ClubMapper;
@@ -34,6 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
@@ -60,6 +62,7 @@ public class ActivityServiceImpl implements ActivityService {
         this.registrations = registrations;
     }
 
+    /** 负责人创建草稿活动；先校验社团归属与报名/活动时间先后顺序。 */
     @Transactional
     @Override
     public long create(long leaderId, ActivityAddDTO request) {
@@ -83,6 +86,7 @@ public class ActivityServiceImpl implements ActivityService {
         return activity.getId();
     }
 
+    /** 负责人修改草稿或已驳回的活动；以状态条件更新，并发提交或审核时拒绝并提示刷新。 */
     @Transactional
     @Override
     public void update(long activityId, long leaderId, ActivityAddDTO request) {
@@ -114,6 +118,7 @@ public class ActivityServiceImpl implements ActivityService {
         }
     }
 
+    /** 负责人提交草稿或已驳回活动进入审核队列；清空上一次驳回理由。 */
     @Transactional
     @Override
     public void submit(long activityId, long leaderId) {
@@ -134,6 +139,7 @@ public class ActivityServiceImpl implements ActivityService {
         }
     }
 
+    /** 负责人取消尚未开始的活动并记录原因；锁活动行后同步把有效报名置为已取消，保证报名与活动状态一致。 */
     @Transactional
     @Override
     public void cancel(long activityId, long leaderId, String reason) {
@@ -155,6 +161,7 @@ public class ActivityServiceImpl implements ActivityService {
                 .set(ActivityRegistration::getStatus, RegistrationStatus.CANCELLED.code()).set(ActivityRegistration::getCancelledAt, now));
     }
 
+    /** 负责人把待审核活动撤回为草稿，以便继续修改。 */
     @Transactional
     @Override
     public void withdraw(long activityId, long leaderId) {
@@ -171,6 +178,7 @@ public class ActivityServiceImpl implements ActivityService {
         if (updated == 0) throw BusinessException.badRequest("只有待审核活动可以撤回，请刷新状态");
     }
 
+    /** 管理员审核待审核活动；锁活动行并用状态条件更新防止两个管理员重复处理，同时写入审核流水。 */
     @Transactional
     @Override
     public void decide(long activityId, long adminId, ActivityAuditDTO request) {
@@ -207,16 +215,24 @@ public class ActivityServiceImpl implements ActivityService {
         auditMapper.insert(audit);
     }
 
+    /** 公开分页查询已通过审核的活动；阶段过滤在查询前完成，保证分页总数与筛选结果一致。 */
     @Override
-    public PageResult<ActivityVO> listPublished(PageQuery page, String phase) {
+    public PageResult<ActivityVO> listPublished(PageQuery page, String phase, String keyword) {
         LocalDateTime now = LocalDateTime.now(businessClock);
         var query = Wrappers.<Activity>lambdaQuery()
                 .eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code());
         filterPhase(query, phase, now);
+        if (StringUtils.hasText(keyword)) {
+            // 标题和主办社团的 OR 必须分组，不能越过外层审核状态及阶段限制；关键词始终参数绑定。
+            query.and(match -> match.like(Activity::getTitle, keyword.trim()).or()
+                    .exists("select 1 from club_info c where c.id = activity_info.club_id and c.club_name like {0}",
+                            "%" + keyword.trim() + "%"));
+        }
         query.orderByAsc(Activity::getStartAt).orderByAsc(Activity::getId);
         return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), now);
     }
 
+    /** 负责人分页查询本社团活动（含草稿、驳回等全部状态）；通过存在的子查询限定只返回自己负责的社团。 */
     @Override
     public PageResult<ActivityVO> listForLeader(long leaderId, PageQuery page, String phase) {
         LocalDateTime now = LocalDateTime.now(businessClock);
@@ -228,6 +244,7 @@ public class ActivityServiceImpl implements ActivityService {
         return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), now);
     }
 
+    /** 管理员分页查询待审核活动，按提交/创建时间正序处理。 */
     @Override
     public PageResult<ActivityVO> listPending(PageQuery page) {
         var query = Wrappers.<Activity>lambdaQuery()
@@ -236,6 +253,7 @@ public class ActivityServiceImpl implements ActivityService {
         return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), LocalDateTime.now(businessClock));
     }
 
+    /** 公开查看活动详情；只对已通过审核的活动返回数据，其他状态按不存在处理。 */
     @Override
     public ActivityVO detailPublished(long activityId) {
         Activity activity = requireActivity(activityId);
@@ -245,6 +263,19 @@ public class ActivityServiceImpl implements ActivityService {
         return toResponse(activity, clubMapper.selectById(activity.getClubId()), LocalDateTime.now(businessClock));
     }
 
+    /** 以本人报名记录作为查看凭据，不放宽公开详情对活动状态的限制。 */
+    @Transactional(readOnly = true)
+    @Override
+    public MyActivityVO detailForUser(long activityId, long userId) {
+        ActivityRegistration registration = registrations.selectOne(Wrappers.<ActivityRegistration>lambdaQuery()
+                .eq(ActivityRegistration::getActivityId, activityId).eq(ActivityRegistration::getUserId, userId));
+        if (registration == null) throw BusinessException.notFound("未找到本人的活动报名记录");
+        Activity activity = requireActivity(activityId);
+        return new MyActivityVO(toResponse(activity, clubMapper.selectById(activity.getClubId()), LocalDateTime.now(businessClock)),
+                registration.getStatus(), registration.getRegisteredAt(), registration.getCancelledAt());
+    }
+
+    /** 负责人查看本社团活动详情；先校验社团归属，允许查看未发布状态。 */
     @Override
     public ActivityVO detailForLeader(long activityId, long leaderId) {
         Activity activity = requireActivity(activityId);
@@ -279,6 +310,7 @@ public class ActivityServiceImpl implements ActivityService {
         }
     }
 
+    /** 按主键取活动，不存在时抛出业务异常。 */
     @Override
     public Activity requireActivity(long activityId) {
         Activity activity = activityMapper.selectById(activityId);

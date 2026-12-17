@@ -8,6 +8,7 @@ import { validateForm } from '../../utils/formValidation'
 import { roleNames } from '../../constants/business'
 import { useRouter } from 'vue-router'
 
+// 个人资料页：进入时从后端刷新当前用户并写回会话；修改密码成功后清空本地登录态强制重新登录。
 const form = reactive({ realName: '' })
 const password = reactive({ oldPassword: '', newPassword: '', confirmation: '' })
 const router = useRouter()
@@ -17,6 +18,7 @@ onMounted(() => run(async () => {
   form.realName = data.realName
   session.login(session.state.token, data)
 }))
+// 保存姓名后同步更新会话中的用户信息，侧边栏问候语与权限展示随之刷新。
 async function save() {
   const error = validateForm('profile', form)
   if (error) { ElMessage.warning(error); return }
@@ -27,6 +29,7 @@ async function save() {
     ElMessage.success('资料已更新')
   })
 }
+// 后端修改密码后会使全部会话失效，这里主动退出并跳转登录页，避免界面还停留在失效会话状态。
 async function changePassword() {
   const error = validateForm('password', password)
   if (error) { ElMessage.warning(error); return }

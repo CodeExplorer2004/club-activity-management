@@ -5,9 +5,11 @@ import { usePagedList } from '../../composables/usePagedList'
 import ListPagination from '../../components/ListPagination.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSubmission } from '../../composables/useSubmission'
+import { formatDateTime } from '../../utils/dateTime'
 
 const { records: clubs, total, page, size, loading, load, search } = usePagedList(clubApi.myClubs)
 const { submitting, run } = useSubmission()
+// 普通成员退出社团需二次确认，退出后回到第一页刷新列表。
 async function leaveClub(row) {
   return run(async () => {
     try { await ElMessageBox.confirm(`确定退出“${row.name}”吗？活动报名不受影响，再次入社需重新申请。`, '退出社团', { type: 'warning' }) }
@@ -27,7 +29,9 @@ onMounted(load)
       <el-table-column prop="name" label="社团名称" width="180" />
       <el-table-column prop="description" label="简介" />
       <el-table-column label="社团内身份" width="120"><template #default="{ row }">{{ row.memberRole === 'LEADER' ? '负责人' : '成员' }}</template></el-table-column>
-      <el-table-column prop="joinedAt" label="加入时间" width="190" />
+      <el-table-column prop="joinedAt" label="加入时间" width="190">
+        <template #default="{ row }">{{ formatDateTime(row.joinedAt) }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="180"><template #default="{ row }"><el-button v-if="row.memberRole !== 'LEADER'" type="danger" link :disabled="submitting" @click="leaveClub(row)">退出社团</el-button><span v-else>负责人须先交接</span></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />

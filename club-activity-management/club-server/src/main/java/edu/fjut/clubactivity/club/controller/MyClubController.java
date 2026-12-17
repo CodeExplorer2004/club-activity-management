@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 学生本人已加入社团的查询与退出接口。 */
 @Tag(name = "学生-我的社团")
 @SecurityRequirement(name = "satoken")
 @RestController
@@ -28,6 +29,7 @@ public class MyClubController {
     private final ClubMembershipService memberships;
     public MyClubController(ClubMembershipService memberships) { this.memberships = memberships; }
 
+    /** 普通成员退出本人加入的社团，负责人不可通过该接口退出。 */
     @DeleteMapping("/{clubId}/membership")
     @Operation(summary = "普通成员退出本人加入的社团")
     public Result<Void> leave(@PathVariable @Positive long clubId) {
@@ -36,6 +38,7 @@ public class MyClubController {
         return Result.success();
     }
 
+    /** 分页查询本人已加入且仍处于启用状态的社团。 */
     @GetMapping
     @Operation(summary = "分页查询本人加入的启用社团")
     public Result<PageResult<MyClubVO>> list(@Valid @ModelAttribute PageQuery query) {

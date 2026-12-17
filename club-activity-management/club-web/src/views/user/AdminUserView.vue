@@ -5,7 +5,9 @@ import ListPagination from '../../components/ListPagination.vue'
 import { usePagedList } from '../../composables/usePagedList'
 import { onMounted, ref } from 'vue'
 import { userApi } from '../../api/user'
+import { formatDateTime } from '../../utils/dateTime'
 
+// 管理端用户列表：按学号或姓名关键字查询，回车或清空输入框都会触发搜索。
 const keyword = ref('')
 const { records: users, total, page, size, loading, load, search } = usePagedList((params) => userApi.list({ ...params, keyword: keyword.value }))
 
@@ -47,7 +49,9 @@ onMounted(load)
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="注册时间" width="180" />
+      <el-table-column prop="createdAt" label="注册时间" width="180">
+        <template #default="scope">{{ formatDateTime(scope.row.createdAt) }}</template>
+      </el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>

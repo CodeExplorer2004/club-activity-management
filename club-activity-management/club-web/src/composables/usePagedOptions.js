@@ -1,6 +1,9 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
+/**
+ * 下拉选项的分页搜索与追加加载：重置时回到第一页，并用请求号防止旧响应覆盖新结果。
+ */
 export function usePagedOptions(fetchPage, onError = (error) => ElMessage.error(error.response?.data?.message || error.message || '选项加载失败')) {
   const options = ref([])
   const loading = ref(false)

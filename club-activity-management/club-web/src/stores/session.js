@@ -3,6 +3,7 @@ import { reactive } from 'vue'
 const TOKEN_KEY = 'club_token'
 const USER_KEY = 'club_user'
 
+/** localStorage 不可用时（如隐私模式或测试环境）使用的内存降级存储。 */
 function fallbackStorage() {
   const values = new Map()
   return {

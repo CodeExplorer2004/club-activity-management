@@ -21,8 +21,10 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 负责人入社审批接口，仅可查看和审批本人负责社团的申请。 */
 @Tag(name = "负责人-入社审批", description = "需要 LEADER 角色，仅处理本人负责社团的申请")
 @SecurityRequirement(name = "satoken")
 @Validated
@@ -36,13 +38,16 @@ public class LeaderJoinApplicationController {
         this.applicationService = applicationService;
     }
 
+    /** 默认只显示待办，查看历史需显式选择状态或 ALL。 */
     @GetMapping
     @Operation(summary = "获取所负责社团的入社申请")
-    public Result<PageResult<JoinApplicationVO>> list(@Valid @ModelAttribute PageQuery page) {
+    public Result<PageResult<JoinApplicationVO>> list(@Valid @ModelAttribute PageQuery page,
+                                                     @RequestParam(defaultValue = "PENDING") String status) {
         StpUtil.checkRole(RoleCode.LEADER.code());
-        return Result.success(applicationService.listForLeader(StpUtil.getLoginIdAsLong(), page));
+        return Result.success(applicationService.listForLeader(StpUtil.getLoginIdAsLong(), page, status));
     }
 
+    /** 对待审批入社申请给出通过或驳回结论，通过后学生成为社团成员。 */
     @PatchMapping("/{id}")
     @Operation(summary = "审批入社申请")
     public Result<Void> decide(@Parameter(description = "入社申请 ID", example = "1") @PathVariable @Positive long id,

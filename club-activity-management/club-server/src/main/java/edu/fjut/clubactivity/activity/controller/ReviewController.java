@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+/** 活动评价接口，按角色分别开放学生提交查询与负责人、管理员聚合查看。 */
 @Tag(name = "活动评价", description = "学生提交与本人查询、负责人和管理员按活动查看反馈")
 @SecurityRequirement(name = "satoken")
 @RestController
@@ -33,6 +34,7 @@ public class ReviewController {
         this.reviewService = reviewService;
     }
 
+    /** 负责人查看本人负责活动的评价分页与平均分，归属由服务层校验。 */
     @GetMapping("/api/leader/activities/{activityId}/reviews")
     @Operation(summary = "查询本人负责社团活动的反馈及平均分")
     public Result<ActivityFeedbackVO> leaderFeedback(@PathVariable @jakarta.validation.constraints.Positive long activityId,
@@ -41,6 +43,7 @@ public class ReviewController {
         return Result.success(reviewService.feedbackForLeader(activityId, StpUtil.getLoginIdAsLong(), page));
     }
 
+    /** 管理员查看任意活动的评价分页与平均分。 */
     @GetMapping("/api/admin/activities/{activityId}/reviews")
     @Operation(summary = "管理员查询指定活动的反馈及平均分")
     public Result<ActivityFeedbackVO> adminFeedback(@PathVariable @jakarta.validation.constraints.Positive long activityId,
@@ -49,6 +52,7 @@ public class ReviewController {
         return Result.success(reviewService.feedbackForAdmin(activityId, page));
     }
 
+    /** 分页查询当前学生本人已提交的活动评价。 */
     @GetMapping("/api/me/reviews")
     @Operation(summary = "分页查询本人已提交的评价")
     public Result<PageResult<ActivityReviewVO>> mine(@Valid @ModelAttribute PageQuery page) {
@@ -56,6 +60,7 @@ public class ReviewController {
         return Result.success(reviewService.listForUser(StpUtil.getLoginIdAsLong(), page));
     }
 
+    /** 学生为已结束且已参加的活动提交一次评分与评价，重复提交由服务层拦截。 */
     @PostMapping("/api/activities/{activityId}/reviews")
     @Operation(summary = "提交活动评分与评价")
     public Result<Map<String, Long>> review(@Parameter(description = "活动 ID", example = "1") @PathVariable @jakarta.validation.constraints.Positive long activityId,

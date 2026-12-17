@@ -32,12 +32,12 @@ class ActivityQueryContractTest extends ActivityFlowTestSupport {
         long first = approvedActivity(10, now.minusHours(1), now.plusHours(1), now.plusHours(2), now.plusHours(3));
         long second = approvedActivity(10, now.minusHours(1), now.plusHours(1), now.plusHours(2), now.plusHours(3));
         approvedActivity(10, now.plusHours(1), now.plusHours(2), now.plusHours(3), now.plusHours(4));
-        var page = activityService.listPublished(new PageQuery(2, 1), "REGISTRATION_OPEN");
+        var page = activityService.listPublished(new PageQuery(2, 1), "REGISTRATION_OPEN", "");
         assertThat(page.total()).isEqualTo(2);
         assertThat(page.records()).extracting("id").containsExactly(second);
-        assertThat(activityService.listPublished(new PageQuery(1, 1), "REGISTRATION_OPEN").records())
+        assertThat(activityService.listPublished(new PageQuery(1, 1), "REGISTRATION_OPEN", "").records())
                 .extracting("id").containsExactly(first);
-        var emptyPage = activityService.listPublished(new PageQuery(3, 1), "REGISTRATION_OPEN");
+        var emptyPage = activityService.listPublished(new PageQuery(3, 1), "REGISTRATION_OPEN", "");
         assertThat(emptyPage.records()).isEmpty();
         assertThat(emptyPage.total()).isEqualTo(2);
     }
@@ -47,7 +47,7 @@ class ActivityQueryContractTest extends ActivityFlowTestSupport {
         LocalDateTime now = LocalDateTime.now(clock);
         long id = approvedActivity(10, now.minusHours(4), now.minusHours(3), now.minusHours(2), now);
         assertThat(activityService.detailPublished(id).phase()).isEqualTo("IN_PROGRESS");
-        assertThat(activityService.listPublished(new PageQuery(1, 100), "ACTIVE").records())
+        assertThat(activityService.listPublished(new PageQuery(1, 100), "ACTIVE", "").records())
                 .extracting("id").contains(id);
     }
 

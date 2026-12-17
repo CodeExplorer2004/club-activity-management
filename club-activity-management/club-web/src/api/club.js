@@ -1,5 +1,6 @@
 import { http } from '../utils/http'
 
+// 社团、成员与入社申请接口，按角色拆分公开浏览、学生、负责人和管理员路径。
 export const clubApi = {
   myClubs: (params) => http.get('/me/clubs', { params }),
   leave: (clubId) => http.delete(`/me/clubs/${clubId}/membership`),
@@ -13,6 +14,7 @@ export const clubApi = {
   transferLeader: (id, leaderUserId) => http.patch(`/admin/clubs/${id}/leader`, { leaderUserId }),
   apply: (clubId, reason) => http.post(`/clubs/${clubId}/join-applications`, { reason }),
   myApplications: (params) => http.get('/me/join-applications', { params }),
+  withdrawApplication: (id) => http.patch(`/me/join-applications/${id}/withdraw`),
   leaderApplications: (params) => http.get('/leader/join-applications', { params }),
   decideApplication: (id, decision, reason) =>
     http.patch(`/leader/join-applications/${id}`, { decision, reason }),
