@@ -3,11 +3,16 @@ import EntityImage from '../components/EntityImage.vue'
 import { Role } from '../constants/business'
 
 import { useSubmission } from '../composables/useSubmission'
-import { useRouter } from 'vue-router'
+import { watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { notificationState, refreshUnread, resetUnread } from '../stores/notifications'
 import { session } from '../stores/session'
 import { http } from '../utils/http'
 
 const router = useRouter()
+const route = useRoute()
+watch(() => session.state.token, () => { resetUnread(); refreshUnread() }, { immediate: true })
+watch(() => route.fullPath, refreshUnread)
 const { submitting, run } = useSubmission()
 
 async function logout() {
@@ -29,6 +34,7 @@ async function logout() {
       <strong>社团活动管理系统</strong>
       <div class="header-actions">
         <EntityImage v-if="session.state.user" :src="session.state.user.avatarUrl" :name="session.state.user.realName" :size="32" />
+        <el-badge v-if="session.state.token" :value="notificationState.unreadCount" :max="99" :hidden="!notificationState.unreadCount"><el-button text @click="$router.push('/my/notifications')">消息</el-button></el-badge>
         <span v-if="session.state.user">你好，{{ session.state.user.realName }}</span>
         <el-button :disabled="submitting" v-if="session.state.token" text @click="logout">退出登录</el-button>
         <template v-else>
@@ -44,6 +50,7 @@ async function logout() {
           <el-menu-item index="/clubs">社团广场</el-menu-item>
           <el-menu-item index="/activities">活动广场</el-menu-item>
           <el-menu-item v-if="session.state.token" index="/my/profile">个人资料</el-menu-item>
+          <el-menu-item v-if="session.state.token" index="/my/notifications">我的消息</el-menu-item>
           <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/registrations">我的活动</el-menu-item>
           <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/reviews">我的评价</el-menu-item>
           <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/join-applications">我的入社申请</el-menu-item>

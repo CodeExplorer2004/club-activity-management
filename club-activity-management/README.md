@@ -148,7 +148,7 @@ npm audit
 
 ## 9. 当前 MVP 边界
 
-第一版没有实现公告、消息通知、操作日志、Excel 导出、推荐算法、Redis 和微服务。
+第一版没有实现公告、操作日志、Excel 导出、推荐算法、Redis 和微服务。
 
 项目文档：[需求分析](../docs/需求分析.md)、[系统设计](../docs/系统设计.md)、[数据库设计](../docs/数据库设计.md)、[接口设计](../docs/接口设计.md)、[测试说明](../docs/测试说明.md)。
 
@@ -174,3 +174,5 @@ prod 关闭自动建表，部署前通过受控 SQL 准备 schema，不创建演
 社团Logo由现任负责人在“我的社团”维护，支持JPG/PNG、最大2MB。旧库先执行 `club-server/src/main/resources/db/migrate-club-logo.sql` 一次，新库schema已包含字段。图片目录通过 `CLUB_UPLOAD_IMAGE_DIR` 配置，默认相对后端启动目录的 `./uploads/images`；部署需持久保存该目录，并将 `/uploads/images/` 转发到后端。开发Vite已提供代理。
 
 个人资料支持本人头像上传、更换、移除，使用与Logo相同的格式和大小限制。旧库执行 `club-server/src/main/resources/db/migrate-user-avatar.sql` 一次；登录用户信息和管理端用户列表带可空 `avatarUrl`。
+
+站内消息支持入社审批结果、活动审核结果及活动取消通知。所有登录角色在“我的消息”分页查看本人通知，顶部显示未读数，可标记单条或全部已读。旧库执行 `club-server/src/main/resources/db/migrate-notification.sql`；不补发历史消息，不做实时推送。演示重置脚本已包含消息表。

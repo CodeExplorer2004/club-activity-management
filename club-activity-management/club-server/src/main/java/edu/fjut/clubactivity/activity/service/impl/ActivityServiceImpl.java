@@ -34,6 +34,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import edu.fjut.clubactivity.notification.service.NotificationService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -47,12 +48,14 @@ public class ActivityServiceImpl implements ActivityService {
     private final ClubService clubService;
     private final Clock businessClock;
     private final UserRoleService userRoleService;
+    private final NotificationService notifications;
 
     public ActivityServiceImpl(ActivityMapper activityMapper,
                            ActivityAuditMapper auditMapper,
                            ClubMapper clubMapper,
                            ClubService clubService,
-                               Clock businessClock, UserRoleService userRoleService, ActivityRegistrationMapper registrations) {
+                               Clock businessClock, UserRoleService userRoleService, ActivityRegistrationMapper registrations, NotificationService notifications) {
+        this.notifications = notifications;
         this.activityMapper = activityMapper;
         this.auditMapper = auditMapper;
         this.clubMapper = clubMapper;
@@ -147,6 +150,10 @@ public class ActivityServiceImpl implements ActivityService {
                 || !now.isBefore(activity.getStartAt())) {
             throw BusinessException.badRequest("只能取消尚未开始的待审核或已通过活动");
         }
+        List<Long> recipients = registrations.selectList(Wrappers.<ActivityRegistration>lambdaQuery()
+                .eq(ActivityRegistration::getActivityId, activityId)
+                .in(ActivityRegistration::getStatus, RegistrationStatus.REGISTERED.code(), RegistrationStatus.CHECKED_IN.code()))
+                .stream().map(ActivityRegistration::getUserId).toList();
         activity.setAuditStatus(ActivityAuditStatus.CANCELLED.code());
         activity.setCancelReason(reason.trim());
         activity.setCancelledAt(now);
@@ -155,6 +162,7 @@ public class ActivityServiceImpl implements ActivityService {
         registrations.update(null, Wrappers.<ActivityRegistration>lambdaUpdate().eq(ActivityRegistration::getActivityId, activityId)
                 .in(ActivityRegistration::getStatus, RegistrationStatus.REGISTERED.code(), RegistrationStatus.CHECKED_IN.code())
                 .set(ActivityRegistration::getStatus, RegistrationStatus.CANCELLED.code()).set(ActivityRegistration::getCancelledAt, now));
+        notifications.send(recipients, "ACTIVITY_CANCELLED", "活动已取消", "活动：" + activity.getTitle() + "，取消原因：" + reason.trim());
     }
 
     /** 负责人把待审核活动撤回为草稿，以便继续修改。 */
@@ -212,6 +220,10 @@ public class ActivityServiceImpl implements ActivityService {
         audit.setDecision(request.decision().code());
         audit.setReason(request.reason() == null ? null : request.reason().trim());
         auditMapper.insert(audit);
+        boolean approved = request.decision() == AuditDecision.APPROVE;
+        notifications.send(List.of(club.getLeaderUserId()), approved ? "ACTIVITY_APPROVED" : "ACTIVITY_REJECTED",
+                approved ? "活动审核已通过" : "活动审核已驳回",
+                "活动：" + activity.getTitle() + (approved ? "，审核已通过。" : "，驳回原因：" + request.reason().trim()));
     }
 
     /** 公开分页查询已通过审核的活动；阶段过滤在查询前完成，保证分页总数与筛选结果一致。 */
