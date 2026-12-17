@@ -22,6 +22,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.PostMapping;
+import java.util.Map;
+
 
 /** 负责人社团查询与成员管理接口，服务层校验社团归属当前负责人。 */
 @Tag(name = "负责人-社团查询")
@@ -35,6 +39,22 @@ public class LeaderClubController {
     public LeaderClubController(ClubService clubService, ClubMembershipService memberships) {
         this.clubService = clubService;
         this.memberships = memberships;
+    }
+
+    @PostMapping("/{clubId}/logo")
+    @Operation(summary = "上传或更换本社团Logo")
+    public Result<Map<String, String>> uploadLogo(@PathVariable @Positive long clubId,
+            @RequestParam("file") MultipartFile file) {
+        StpUtil.checkRole(RoleCode.LEADER.code());
+        String url = clubService.updateLogo(clubId, StpUtil.getLoginIdAsLong(), file);
+        return Result.success(Map.of("logoUrl", url));
+    }
+    @DeleteMapping("/{clubId}/logo")
+    @Operation(summary = "移除本社团Logo")
+    public Result<Void> removeLogo(@PathVariable @Positive long clubId) {
+        StpUtil.checkRole(RoleCode.LEADER.code());
+        clubService.updateLogo(clubId, StpUtil.getLoginIdAsLong(), null);
+        return Result.success();
     }
 
     /** 移除本人负责社团中的普通成员，不能移除负责人本人。 */

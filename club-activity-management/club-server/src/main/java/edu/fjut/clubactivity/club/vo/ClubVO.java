@@ -14,5 +14,6 @@ public record ClubVO(
         @Schema(description = "社团负责人用户 ID")
         long leaderUserId,
         @Schema(description = "社团状态：ACTIVE 启用")
-        String status) {
+        String status,
+        String logoUrl) {
 }

@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS sys_user_role (
 CREATE TABLE IF NOT EXISTS club_info (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     club_name VARCHAR(100) NOT NULL UNIQUE,
+    logo_url VARCHAR(255),
     description VARCHAR(1000) NOT NULL,
     leader_user_id BIGINT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',

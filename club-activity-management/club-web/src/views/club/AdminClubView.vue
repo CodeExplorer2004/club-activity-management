@@ -1,4 +1,5 @@
 <script setup>
+import EntityImage from '../../components/EntityImage.vue'
 import { validateForm } from '../../utils/formValidation'
 import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
@@ -86,7 +87,8 @@ onMounted(load)
     <el-alert title="负责人从已注册且启用的学生中选择；同一名学生可以负责多个社团。" type="info" :closable="false" style="margin-bottom: 14px" />
     <el-table v-loading="loading" :data="clubs">
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="name" label="名称" width="220" />
+      <el-table-column label="Logo" width="80"><template #default="{ row }"><EntityImage :src="row.logoUrl" :name="row.name" /></template></el-table-column>
+    <el-table-column prop="name" label="名称" width="220" />
       <el-table-column prop="leaderName" label="负责人" width="140" />
       <el-table-column prop="leaderStudentNo" label="负责人学号" width="160" />
       <el-table-column prop="description" label="简介" />
