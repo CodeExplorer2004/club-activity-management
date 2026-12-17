@@ -17,8 +17,8 @@ public interface JoinApplicationService {
     /** 社团负责人通过或拒绝入团申请；通过时激活成员关系。 */
     void decide(long applicationId, long leaderId, JoinApplicationAuditDTO request);
 
-    /** 负责人分页查询自己负责社团的入团申请。 */
-    PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query);
+    /** 负责人按状态分页查询自己负责社团的入团申请，ALL 表示全部历史。 */
+    PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query, String status);
 
     /** 分页查询用户自己提交的入团申请。 */
     PageResult<JoinApplicationVO> listForUser(long userId, PageQuery query);

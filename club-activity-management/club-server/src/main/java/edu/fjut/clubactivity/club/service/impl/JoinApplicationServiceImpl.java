@@ -23,6 +23,7 @@ import edu.fjut.clubactivity.user.mapper.UserMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -141,14 +142,18 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         }
     }
 
-    /** 负责人分页查询自己负责社团的全部入团申请；通过 exists 子查询限定社团范围。 */
+    /** 状态和社团归属均在分页前过滤，ALL 也不能越过本人负责社团的范围。 */
     @Override
-    public PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query) {
+    public PageResult<JoinApplicationVO> listForLeader(long leaderId, PageQuery query, String status) {
+        if (!"ALL".equals(status) && Arrays.stream(JoinApplicationStatus.values()).noneMatch(value -> value.code().equals(status))) {
+            throw BusinessException.badRequest("入社申请状态不正确");
+        }
         var filter = Wrappers.<JoinApplication>lambdaQuery()
                 .exists("""
                         select 1 from club_info c where c.id = club_join_application.club_id
                         and c.leader_user_id = {0} and c.status = {1}
                         """, leaderId, ClubStatus.ACTIVE.code())
+                .eq(!"ALL".equals(status), JoinApplication::getStatus, status)
                 .orderByDesc(JoinApplication::getCreatedAt).orderByDesc(JoinApplication::getId);
         return toResponses(PageResult.from(applicationMapper.selectPage(query.toPage(), filter)));
     }
