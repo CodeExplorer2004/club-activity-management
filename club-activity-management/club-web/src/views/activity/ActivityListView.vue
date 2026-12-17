@@ -16,8 +16,9 @@ import {
 
 const { submitting, run } = useSubmission()
 
-// 活动广场：按阶段筛选已发布活动；未登录用户也看到列表，点击报名时才提示登录。
-const { records: activities, total, page, size, loading, load, search } = usePagedList((params) => activityApi.list({ ...params, phase: phaseFilter.value }))
+// 活动广场：关键词与阶段一起交给后端过滤，避免只搜索当前页造成漏查。
+const keyword = ref('')
+const { records: activities, total, page, size, loading, load, search } = usePagedList((params) => activityApi.list({ ...params, phase: phaseFilter.value, keyword: keyword.value.trim() }))
 const phaseFilter = ref('ACTIVE')
 const phaseFilters = [
   { value: 'ACTIVE', label: '未结束' },
@@ -51,6 +52,10 @@ onMounted(load)
 <template>
   <el-card class="page-card">
     <h1 class="page-title">活动广场</h1>
+    <div class="toolbar">
+      <el-input v-model="keyword" placeholder="搜索活动标题或主办社团" aria-label="活动标题或主办社团" clearable style="width: 360px" @keyup.enter="search" @clear="search" />
+      <el-button type="primary" @click="search">搜索</el-button>
+    </div>
     <div class="toolbar">
       <span>活动阶段</span>
       <el-radio-group v-model="phaseFilter" size="small">

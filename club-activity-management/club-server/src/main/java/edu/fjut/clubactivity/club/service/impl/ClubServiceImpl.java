@@ -162,12 +162,14 @@ public class ClubServiceImpl implements ClubService {
         }
     }
 
-    /** 公开分页查询启用中的社团。 */
+    /** 名称条件在分页前生效，空白关键词等同于不筛选。 */
     @Override
-    public PageResult<ClubVO> listPublished(PageQuery query) {
-        return PageResult.from(clubMapper.selectPage(query.toPage(), Wrappers.<Club>lambdaQuery()
+    public PageResult<ClubVO> listPublished(PageQuery query, String keyword) {
+        var filter = Wrappers.<Club>lambdaQuery()
                 .eq(Club::getStatus, ClubStatus.ACTIVE.code())
-                .orderByDesc(Club::getCreatedAt).orderByDesc(Club::getId))).map(this::toResponse);
+                .orderByDesc(Club::getCreatedAt).orderByDesc(Club::getId);
+        if (StringUtils.hasText(keyword)) filter.like(Club::getClubName, keyword.trim());
+        return PageResult.from(clubMapper.selectPage(query.toPage(), filter)).map(this::toResponse);
     }
 
     /** 管理员分页查询全部社团，并批量补齐负责人学号与姓名。 */

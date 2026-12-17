@@ -59,7 +59,7 @@ class ActivityCancellationTest extends ActivityFlowTestSupport {
         assertThat(registrationMapper.selectById(second).getCancelledAt()).isEqualTo(earlierCancellation);
         assertThat(registrationMapper.selectCount(Wrappers.<ActivityRegistration>lambdaQuery().eq(ActivityRegistration::getActivityId, activity)))
                 .isEqualTo(2);
-        assertThat(activityService.listPublished(new PageQuery(1, 100), "ALL").records()).extracting("id").doesNotContain(activity);
+        assertThat(activityService.listPublished(new PageQuery(1, 100), "ALL", "").records()).extracting("id").doesNotContain(activity);
         assertThat(activityService.listForLeader(leaderId, new PageQuery(1, 100), "ACTIVE").records()).extracting("id").doesNotContain(activity);
         mvc.perform(get("/api/me/registrations").header("satoken", token(studentId)))
                 .andExpect(jsonPath("$.data.records[0].activityCancelReason").value("场地维修"))

@@ -76,7 +76,7 @@ class ActivityServiceTest {
         activityService.decide(activityId, adminId, new ActivityAuditDTO(edu.fjut.clubactivity.common.enums.AuditDecision.APPROVE, null));
 
         Instant now = LocalDateTime.now().atZone(ZoneId.systemDefault()).toInstant();
-        assertThat(activityService.listPublished(new edu.fjut.clubactivity.common.PageQuery(1, 100), "ALL").records()).extracting("id").contains(activityId);
+        assertThat(activityService.listPublished(new edu.fjut.clubactivity.common.PageQuery(1, 100), "ALL", "").records()).extracting("id").contains(activityId);
         assertThat(activityService.detailForLeader(activityId, leaderId).auditStatus()).isEqualTo("APPROVED");
     }
 
@@ -109,7 +109,7 @@ class ActivityServiceTest {
             activityService.submit(activityId, leaderId);
             activityService.decide(activityId, adminId, new ActivityAuditDTO(edu.fjut.clubactivity.common.enums.AuditDecision.APPROVE, null));
 
-            assertThat(activityService.listPublished(new edu.fjut.clubactivity.common.PageQuery(1, 100), "ALL").records())
+            assertThat(activityService.listPublished(new edu.fjut.clubactivity.common.PageQuery(1, 100), "ALL", "").records())
                     .filteredOn(item -> item.id() == activityId)
                     .singleElement()
                     .extracting("phase")

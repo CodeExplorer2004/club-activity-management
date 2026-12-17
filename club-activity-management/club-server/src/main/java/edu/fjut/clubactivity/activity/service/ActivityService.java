@@ -28,8 +28,8 @@ public interface ActivityService {
     /** 管理员审核活动：通过或驳回，驳回时需填写原因。 */
     void decide(long activityId, long adminId, ActivityAuditDTO request);
 
-    /** 分页查询已发布活动，可按实时阶段（报名中/进行中/已结束等）过滤；过滤发生在分页前。 */
-    PageResult<ActivityVO> listPublished(PageQuery page, String phase);
+    /** 分页查询已发布活动，按实时阶段及标题或主办社团关键词过滤；过滤发生在分页前。 */
+    PageResult<ActivityVO> listPublished(PageQuery page, String phase, String keyword);
 
     /** 负责人分页查询本社团活动，可按实时阶段过滤。 */
     PageResult<ActivityVO> listForLeader(long leaderId, PageQuery page, String phase);

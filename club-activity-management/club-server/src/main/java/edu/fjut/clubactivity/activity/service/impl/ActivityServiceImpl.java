@@ -35,6 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
@@ -216,11 +217,17 @@ public class ActivityServiceImpl implements ActivityService {
 
     /** 公开分页查询已通过审核的活动；阶段过滤在查询前完成，保证分页总数与筛选结果一致。 */
     @Override
-    public PageResult<ActivityVO> listPublished(PageQuery page, String phase) {
+    public PageResult<ActivityVO> listPublished(PageQuery page, String phase, String keyword) {
         LocalDateTime now = LocalDateTime.now(businessClock);
         var query = Wrappers.<Activity>lambdaQuery()
                 .eq(Activity::getAuditStatus, ActivityAuditStatus.APPROVED.code());
         filterPhase(query, phase, now);
+        if (StringUtils.hasText(keyword)) {
+            // 标题和主办社团的 OR 必须分组，不能越过外层审核状态及阶段限制；关键词始终参数绑定。
+            query.and(match -> match.like(Activity::getTitle, keyword.trim()).or()
+                    .exists("select 1 from club_info c where c.id = activity_info.club_id and c.club_name like {0}",
+                            "%" + keyword.trim() + "%"));
+        }
         query.orderByAsc(Activity::getStartAt).orderByAsc(Activity::getId);
         return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), now);
     }

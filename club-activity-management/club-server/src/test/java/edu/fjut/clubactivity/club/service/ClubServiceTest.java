@@ -49,7 +49,7 @@ class ClubServiceTest {
                 .eq(ClubMember::getClubId, clubId)
                 .eq(ClubMember::getUserId, leaderId));
         assertThat(leader.getMemberRole()).isEqualTo("LEADER");
-        assertThat(clubService.listPublished(new PageQuery(1, 100)).records()).extracting("name")
+        assertThat(clubService.listPublished(new PageQuery(1, 100), "").records()).extracting("name")
                 .contains("人工智能协会");
         AdminClubVO created = clubService.listForAdmin(new PageQuery(1, 100)).records().stream()
                 .filter(club -> club.id() == clubId)
@@ -71,7 +71,7 @@ class ClubServiceTest {
         club.setStatus("INACTIVE");
         clubMapper.updateById(club);
 
-        assertThat(clubService.listPublished(new PageQuery(1, 100)).records()).extracting("id").doesNotContain(clubId);
+        assertThat(clubService.listPublished(new PageQuery(1, 100), "").records()).extracting("id").doesNotContain(clubId);
     }
 
     @Test

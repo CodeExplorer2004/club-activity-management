@@ -15,8 +15,8 @@ public interface ClubService {
     void update(long clubId, ClubUpdateDTO request);
     /** 管理员交接社团负责人；同步角色与待审申请，并按主键顺序锁双方用户行避免死锁。 */
     void transferLeader(long clubId, long nextLeaderId, long adminId);
-    /** 分页查询已启用社团（公开列表）。 */
-    PageResult<ClubVO> listPublished(PageQuery query);
+    /** 分页查询已启用社团（公开列表），按社团名称关键词过滤。 */
+    PageResult<ClubVO> listPublished(PageQuery query, String keyword);
     /** 管理员分页查询全部社团。 */
     PageResult<AdminClubVO> listForAdmin(PageQuery query);
     /** 负责人分页查询自己负责的社团，可按关键词过滤。 */
