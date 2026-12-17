@@ -16,8 +16,8 @@ public interface ActivityRegistrationService {
     /** 分页查询用户自己的报名记录。 */
     PageResult<ActivityRegistrationVO> listForUser(long userId, PageQuery page);
 
-    /** 社团负责人查看指定活动的报名名单；校验社团归属。 */
-    PageResult<ActivityRegistrationVO> listForActivity(long activityId, long leaderId, PageQuery page);
+    /** 社团负责人按学号或姓名关键词查询指定活动的报名名单；校验社团归属，过滤先于分页。 */
+    PageResult<ActivityRegistrationVO> listForActivity(long activityId, long leaderId, PageQuery page, String keyword);
 
     /** 按主键取报名记录，不存在时抛出业务异常。 */
     ActivityRegistration requireRegistration(long registrationId);

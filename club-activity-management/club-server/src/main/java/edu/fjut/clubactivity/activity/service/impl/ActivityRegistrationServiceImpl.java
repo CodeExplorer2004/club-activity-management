@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 public class ActivityRegistrationServiceImpl implements ActivityRegistrationService {
@@ -148,13 +149,18 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
 
     /** 负责人查看本社团活动的报名名单（排除已取消），供签到操作使用。 */
     @Override
-    public PageResult<ActivityRegistrationVO> listForActivity(long activityId, long leaderId, PageQuery page) {
+    public PageResult<ActivityRegistrationVO> listForActivity(long activityId, long leaderId, PageQuery page, String keyword) {
         Activity activity = activityService.requireActivity(activityId);
         clubService.requireLeader(activity.getClubId(), leaderId);
         var query = Wrappers.<ActivityRegistration>lambdaQuery()
                 .eq(ActivityRegistration::getActivityId, activityId)
                 .ne(ActivityRegistration::getStatus, RegistrationStatus.CANCELLED.code())
                 .orderByAsc(ActivityRegistration::getRegisteredAt).orderByAsc(ActivityRegistration::getId);
+        if (StringUtils.hasText(keyword)) {
+            // 先限定活动及有效报名，再用绑定参数的子查询找人；不能先分页再筛用户。
+            query.exists("select 1 from sys_user u where u.id = activity_registration.user_id"
+                    + " and (u.student_no like {0} or u.real_name like {0})", "%" + keyword.trim() + "%");
+        }
         return toResponses(PageResult.from(registrationMapper.selectPage(page.toPage(), query)));
     }
 

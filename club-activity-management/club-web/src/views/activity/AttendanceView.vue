@@ -10,6 +10,7 @@ import ListPagination from '../../components/ListPagination.vue'
 import { activityPhaseLabel, registrationStatusLabel } from '../../utils/activityPresentation'
 
 const activityId = ref(null)
+const keyword = ref('')
 const initialActivity = ref(null)
 const activitiesLoaded = ref(false)
 const hasInProgressActivity = ref(false)
@@ -17,17 +18,19 @@ const hasInProgressActivity = ref(false)
 const loadedActivityId = ref(null)
 const { submitting, run } = useSubmission()
 const { options: activities, loading: activityLoading, hasMore: moreActivities, search: searchActivities, more: loadMoreActivities } = usePagedOptions(activityApi.leaderList)
-const { records: registrations, total, page, size, loading, load: loadRegistrations } = usePagedList(async (params) => {
+const { records: registrations, total, page, size, loading, load: loadRegistrations, search: searchRegistrations } = usePagedList(async (params) => {
   const requestedId = activityId.value
   if (!requestedId) return { data: { records: [], total: 0 } }
-  const response = await activityApi.registrations(requestedId, params)
+  const response = await activityApi.registrations(requestedId, { ...params, keyword: keyword.value.trim() })
   if (activityId.value === requestedId) loadedActivityId.value = requestedId
   return response
 })
 const selectedActivity = computed(() => activities.value.find((activity) => activity.id === activityId.value) || (initialActivity.value?.id === activityId.value ? initialActivity.value : null))
-const registrationEmptyText = computed(() => activityId.value ? '暂无报名学生' : '请先选择活动')
+const registrationEmptyText = computed(() => !activityId.value ? '请先选择活动' : keyword.value.trim() ? '没有匹配的报名学生' : '暂无报名学生')
 
 watch(activityId, () => {
+  // 换活动时清空查人条件，旧查询的慢响应仍由 usePagedList 统一丢弃。
+  keyword.value = ''
   registrations.value = []
   total.value = 0
   page.value = 1
@@ -81,6 +84,10 @@ onMounted(loadActivities)
       <el-tag v-if="selectedActivity" :type="selectedActivity.phase === ActivityPhase.IN_PROGRESS ? 'success' : 'info'">
         {{ activityPhaseLabel(selectedActivity.phase) }}
       </el-tag>
+    </div>
+    <div class="toolbar">
+      <el-input v-model="keyword" :disabled="!activityId" placeholder="输入学号或姓名查找报名学生" aria-label="学号或姓名" clearable style="width: 360px" @keyup.enter="searchRegistrations" @clear="searchRegistrations" />
+      <el-button type="primary" :disabled="!activityId" @click="searchRegistrations">搜索</el-button>
     </div>
     <el-alert
       v-if="activitiesLoaded && !hasInProgressActivity"
