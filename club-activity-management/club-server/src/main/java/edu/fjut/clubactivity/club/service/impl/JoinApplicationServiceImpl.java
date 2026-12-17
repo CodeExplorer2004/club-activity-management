@@ -88,6 +88,20 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         return application.getId();
     }
 
+    /** 与审批、交接及重新申请共用社团锁；条件更新保证竞争中只有一方能处理原待审记录。 */
+    @Transactional
+    @Override
+    public void withdraw(long applicationId, long userId) {
+        JoinApplication application = applicationMapper.selectById(applicationId);
+        if (application == null) throw BusinessException.notFound("入社申请不存在");
+        if (application.getUserId() != userId) throw BusinessException.forbidden("只能撤回自己的入社申请");
+        clubMapper.selectForUpdate(application.getClubId());
+        int updated = applicationMapper.update(null, Wrappers.<JoinApplication>lambdaUpdate()
+                .eq(JoinApplication::getId, applicationId).eq(JoinApplication::getStatus, JoinApplicationStatus.PENDING.code())
+                .set(JoinApplication::getStatus, JoinApplicationStatus.WITHDRAWN.code()));
+        if (updated == 0) throw BusinessException.badRequest("只有待审核的入社申请可以撤回，请刷新状态");
+    }
+
     /** 负责人审批入团申请；锁社团行后以状态条件更新，通过时激活成员关系，防止重复处理。 */
     @Transactional
     @Override

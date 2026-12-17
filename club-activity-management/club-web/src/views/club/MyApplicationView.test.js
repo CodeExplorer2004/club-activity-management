@@ -1,7 +1,7 @@
 import { createRenderer, createSSRApp, h, provide, inject, computed, ssrContextKey } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import MyApplication from './MyApplicationView.vue'
 import { http } from '../../utils/http'
 
@@ -75,4 +75,31 @@ it('clears failed results and allows refreshing an empty history', async () => {
   http.defaults.adapter = async (config) => ({ config, status: 200, headers: {}, data: { code: 0, data: { records: [], total: 0 } } })
   await view.page.load()
   expect(view.page.total).toBe(0)
+})
+
+it('confirms withdrawing a pending application, refreshes history and leaves cancellation untouched', async () => {
+  const requests = []
+  let withdrawn = false
+  const confirm = vi.spyOn(ElMessageBox, 'confirm').mockResolvedValue('confirm')
+  vi.spyOn(ElMessage, 'success').mockImplementation(() => {})
+  http.defaults.adapter = async (config) => {
+    requests.push(config.url)
+    if (config.method === 'patch') withdrawn = true
+    return { config, status: 200, headers: {}, data: { code: 0, data: {
+      records: [{ id: 7, clubName: '读书社', status: withdrawn ? 'WITHDRAWN' : 'PENDING' }], total: 1,
+    } } }
+  }
+  const view = mount()
+  await settle()
+  expect(view.page.withdraw).toBeTypeOf('function')
+  expect(await view.text()).toContain('撤回申请')
+  await view.page.withdraw(view.page.applications[0])
+  expect(requests.slice(-2)).toEqual(['/me/join-applications/7/withdraw', '/me/join-applications'])
+  const html = await view.text()
+  expect(html).toContain('已撤回')
+  expect(html).not.toContain('撤回申请')
+  confirm.mockRejectedValue('cancel')
+  const count = requests.length
+  await view.page.withdraw({ id: 8, clubName: '摄影社', status: 'PENDING' })
+  expect(requests).toHaveLength(count)
 })

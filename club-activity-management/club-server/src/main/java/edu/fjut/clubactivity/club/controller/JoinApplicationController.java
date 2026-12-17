@@ -19,6 +19,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,5 +53,14 @@ public class JoinApplicationController {
     public Result<PageResult<JoinApplicationVO>> myApplications(@Valid @ModelAttribute PageQuery page) {
         StpUtil.checkRole(RoleCode.STUDENT.code());
         return Result.success(applicationService.listForUser(StpUtil.getLoginIdAsLong(), page));
+    }
+
+    /** 只允许当前学生撤回自己的待审申请，不删除历史记录。 */
+    @PatchMapping("/api/me/join-applications/{applicationId}/withdraw")
+    @Operation(summary = "撤回本人待审核入社申请")
+    public Result<Void> withdraw(@PathVariable @Positive long applicationId) {
+        StpUtil.checkRole(RoleCode.STUDENT.code());
+        applicationService.withdraw(applicationId, StpUtil.getLoginIdAsLong());
+        return Result.success();
     }
 }

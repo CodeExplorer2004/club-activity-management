@@ -20,7 +20,7 @@ public record JoinApplicationVO(
         String realName,
         @Schema(description = "入社申请理由")
         String applyReason,
-        @Schema(description = "申请状态：PENDING 待审批，APPROVED 通过，REJECTED 驳回")
+        @Schema(description = "申请状态：PENDING 待审批，APPROVED 通过，REJECTED 驳回，WITHDRAWN 已撤回")
         String status,
         @Schema(description = "审批理由")
         String reviewReason,

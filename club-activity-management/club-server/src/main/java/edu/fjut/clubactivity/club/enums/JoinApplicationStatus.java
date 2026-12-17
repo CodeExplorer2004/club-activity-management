@@ -9,7 +9,9 @@ public enum JoinApplicationStatus {
     /** 已通过：审批通过时同步创建或激活社团成员关系。 */
     APPROVED("APPROVED"),
     /** 已驳回：负责人驳回申请，学生之后可以重新申请。 */
-    REJECTED("REJECTED");
+    REJECTED("REJECTED"),
+    /** 已撤回：学生主动撤回待审申请，保留历史且可重新申请。 */
+    WITHDRAWN("WITHDRAWN");
 
     private final String code;
 
