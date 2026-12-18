@@ -15,6 +15,8 @@ import edu.fjut.clubactivity.activity.mapper.ActivityMapper;
 import edu.fjut.clubactivity.activity.mapper.ActivityRegistrationMapper;
 import edu.fjut.clubactivity.activity.service.ActivityService;
 import edu.fjut.clubactivity.activity.vo.ActivityVO;
+import edu.fjut.clubactivity.activity.vo.AdminActivityRecordVO;
+import edu.fjut.clubactivity.activity.vo.ActivityAuditVO;
 import edu.fjut.clubactivity.activity.vo.MyActivityVO;
 import edu.fjut.clubactivity.club.entity.Club;
 import edu.fjut.clubactivity.club.enums.ClubStatus;
@@ -262,6 +264,30 @@ public class ActivityServiceImpl implements ActivityService {
                 .eq(Activity::getAuditStatus, ActivityAuditStatus.PENDING.code())
                 .orderByAsc(Activity::getCreatedAt).orderByAsc(Activity::getId);
         return toResponses(PageResult.from(activityMapper.selectPage(page.toPage(), query)), LocalDateTime.now(businessClock));
+    }
+
+    /** 查询条件与处理时间排序在数据库分页前执行，不逐行加载审核记录。 */
+    @Override
+    public PageResult<AdminActivityRecordVO> listProcessed(PageQuery page, String status, String keyword) {
+        if (!List.of("ALL", "APPROVED", "REJECTED", "CANCELLED").contains(status)) {
+            throw BusinessException.badRequest("处理状态不正确");
+        }
+        String trimmed = keyword == null ? "" : keyword.trim();
+        return PageResult.from(activityMapper.selectProcessed(page.toPage(), status, trimmed, "%" + trimmed + "%"));
+    }
+
+    /** 管理查询不依赖社团启用状态，允许回查当前已转为草稿或待审的活动。 */
+    @Override
+    public ActivityVO detailForAdmin(long activityId) {
+        Activity activity = requireActivity(activityId);
+        return toResponse(activity, clubMapper.selectById(activity.getClubId()), LocalDateTime.now(businessClock));
+    }
+
+    /** 只返回已有的通过/驳回记录，审核人姓名按当前用户资料关联。 */
+    @Override
+    public PageResult<ActivityAuditVO> listAudits(long activityId, PageQuery page) {
+        requireActivity(activityId);
+        return PageResult.from(auditMapper.selectHistory(page.toPage(), activityId));
     }
 
     /** 公开查看活动详情；只对已通过审核的活动返回数据，其他状态按不存在处理。 */

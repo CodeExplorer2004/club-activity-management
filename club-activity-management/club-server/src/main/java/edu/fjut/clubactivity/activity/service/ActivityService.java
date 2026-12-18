@@ -4,6 +4,8 @@ import edu.fjut.clubactivity.activity.dto.ActivityAddDTO;
 import edu.fjut.clubactivity.activity.dto.ActivityAuditDTO;
 import edu.fjut.clubactivity.activity.entity.Activity;
 import edu.fjut.clubactivity.activity.vo.ActivityVO;
+import edu.fjut.clubactivity.activity.vo.AdminActivityRecordVO;
+import edu.fjut.clubactivity.activity.vo.ActivityAuditVO;
 import edu.fjut.clubactivity.activity.vo.MyActivityVO;
 import edu.fjut.clubactivity.common.PageQuery;
 import edu.fjut.clubactivity.common.PageResult;
@@ -36,6 +38,15 @@ public interface ActivityService {
 
     /** 管理员分页查询待审核活动。 */
     PageResult<ActivityVO> listPending(PageQuery page);
+
+    /** 查询当前已通过、已驳回、已取消活动；真实处理时间倒序，缺失时间置后。 */
+    PageResult<AdminActivityRecordVO> listProcessed(PageQuery page, String status, String keyword);
+
+    /** 管理员只读详情，覆盖停用社团及全部当前状态，不改变公共查询规则。 */
+    ActivityVO detailForAdmin(long activityId);
+
+    /** 分页查询已有审核记录；活动不存在返回404，无记录返回空页。 */
+    PageResult<ActivityAuditVO> listAudits(long activityId, PageQuery page);
 
     /** 查看已发布活动详情；未通过审核的活动不可见。 */
     ActivityVO detailPublished(long activityId);

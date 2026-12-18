@@ -11,6 +11,10 @@ export const activityApi = {
   submit: (id) => http.post(`/leader/activities/${id}/submit`),
   withdraw: (id) => http.post(`/leader/activities/${id}/withdraw`),
   cancelActivity: (id, reason) => http.post(`/leader/activities/${id}/cancel`, { reason }),
+  // 管理端只读查询：当前处理状态列表、基础详情及分页审核记录。
+  processed: (params) => http.get('/admin/activities/processed', { params }),
+  adminDetail: (id) => http.get(`/admin/activities/${id}`),
+  audits: (id, params) => http.get(`/admin/activities/${id}/audits`, { params }),
   pending: (params) => http.get('/admin/activities/pending', { params }),
   decide: (id, decision, reason) => http.patch(`/admin/activities/${id}/decision`, { decision, reason }),
   register: (id) => http.post(`/activities/${id}/registrations`),
