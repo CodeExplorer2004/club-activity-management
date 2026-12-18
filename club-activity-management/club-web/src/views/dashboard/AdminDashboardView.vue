@@ -36,7 +36,7 @@ async function load() {
       tooltip: { trigger: 'axis', renderMode: 'richText', confine: true },
       grid: { left: 50, right: 30, top: 60, bottom: scrollable ? 100 : 60 },
       dataZoom: scrollable ? [{ type: 'slider', xAxisIndex: 0, startValue: 0, endValue: 11, bottom: 12, height: 24, labelFormatter: () => '' }] : [],
-      xAxis: { type: 'category', data: rows.map((item) => item.clubName), axisLabel: { interval: 0, width: 80, overflow: 'truncate' } },
+      xAxis: { type: 'category', data: rows.map((item) => item.clubName), axisLabel: { interval: 0, hideOverlap: true, width: 80, overflow: 'truncate' } },
       yAxis: { type: 'value', minInterval: 1 },
       series: [{ type: 'bar', data: rows.map((item) => item.activityCount), itemStyle: { color: '#409eff' } }],
     }, true)

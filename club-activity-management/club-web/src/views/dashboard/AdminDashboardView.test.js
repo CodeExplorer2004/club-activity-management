@@ -51,6 +51,7 @@ it.each([0, 1, 12, 13, 50])('shows all %i clubs and exposes a slider only above 
     expect(option.xAxis.data).toHaveLength(count)
     expect(option.series[0].data).toEqual(rows.map(row => row.activityCount))
     expect(option.tooltip.renderMode).toBe('richText')
+    expect(option.xAxis.axisLabel.hideOverlap).toBe(true)
     expect(option.dataZoom).toHaveLength(count > 12 ? 1 : 0)
     if (count > 12) expect(option.dataZoom[0]).toMatchObject({ startValue: 0, endValue: 11 })
     app.unmount()
