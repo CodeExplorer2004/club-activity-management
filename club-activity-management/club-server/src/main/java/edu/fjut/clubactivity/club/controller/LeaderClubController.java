@@ -41,6 +41,7 @@ public class LeaderClubController {
         this.memberships = memberships;
     }
 
+    /** 现任负责人上传或更换启用社团 Logo，文件校验和归属限制交由服务层处理。 */
     @PostMapping("/{clubId}/logo")
     @Operation(summary = "上传或更换本社团Logo")
     public Result<Map<String, String>> uploadLogo(@PathVariable @Positive long clubId,
@@ -49,6 +50,7 @@ public class LeaderClubController {
         String url = clubService.updateLogo(clubId, StpUtil.getLoginIdAsLong(), file);
         return Result.success(Map.of("logoUrl", url));
     }
+    /** 移除本人负责且启用社团的 Logo；管理员角色本身不获得修改权限。 */
     @DeleteMapping("/{clubId}/logo")
     @Operation(summary = "移除本社团Logo")
     public Result<Void> removeLogo(@PathVariable @Positive long clubId) {

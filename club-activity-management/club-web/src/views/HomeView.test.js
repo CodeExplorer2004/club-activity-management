@@ -6,10 +6,13 @@ import { session } from '../stores/session'
 
 const originalAdapter = http.defaults.adapter
 let app
+// 等待 Vue 更新及 Axios 异步拦截器落地，不以 nextTick 代替完整请求处理。
 const settle = () => new Promise(resolve => setTimeout(resolve, 0))
 const reply = (config, data) => ({ config, status: 200, headers: {}, data: { code: 0, data } })
+// 空记录配非零 total，专门识别把当前页长度误当成全量计数的实现。
 const pageData = { records: [], total: 29, page: 1, size: 4 }
 
+// Node 下用最小渲染器挂载组件并验证状态与请求；真实 DOM、布局和跳转另由浏览器验收。
 function mount(roles, adapter, token = 'home-token') {
   if (roles) session.login(token, { id: 1, realName: '测试同学', roles })
   else session.logout()

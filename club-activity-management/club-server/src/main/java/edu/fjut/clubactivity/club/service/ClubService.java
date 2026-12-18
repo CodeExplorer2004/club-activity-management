@@ -18,7 +18,7 @@ public interface ClubService {
     void changeStatus(long clubId, ClubStatus status);
     /** 写操作先锁社团，再校验现任负责人，和停用串行。 */
     void requireLeaderForUpdate(long clubId, long userId);
-    /** 管理员创建社团；同时创建者成为社团负责人。 */
+    /** 管理员创建社团，指定的启用学生成为负责人并建立相应成员关系。 */
     long create(ClubAddDTO request, long adminId);
     /** 管理员修改社团信息。 */
     void update(long clubId, ClubUpdateDTO request);

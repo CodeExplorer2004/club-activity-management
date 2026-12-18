@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 import java.nio.file.StandardOpenOption;
 
+/** 本地图片存储实现；文件生命周期与调用者的数据库事务绑定。 */
 @Service
 public class ImageStorageServiceImpl implements ImageStorageService {
     private static final Logger log = LoggerFactory.getLogger(ImageStorageServiceImpl.class);
@@ -25,9 +26,11 @@ public class ImageStorageServiceImpl implements ImageStorageService {
     public ImageStorageServiceImpl(@Value("${club.upload.image-dir:./uploads/images}") String directory) {
         this.directory = Path.of(directory).toAbsolutePath().normalize();
     }
+    /** 静态资源目录需以斜杠结尾，防止目录 URI 被当作文件路径拼接。 */
     @Override
     public String resourceLocation() { String location = directory.toUri().toString(); return location.endsWith("/") ? location : location + "/"; }
 
+    /** 同时校验文件名、类型和签名，生成新文件名，不复用客户端提供的路径。 */
     @Override
     public String save(MultipartFile file, String oldUrl) {
         if (file.isEmpty() || file.getSize() > 2 * 1024 * 1024) throw BusinessException.badRequest("请选择不超过2MB的图片");
@@ -54,6 +57,7 @@ public class ImageStorageServiceImpl implements ImageStorageService {
             log.error("图片存储失败，异常类型={}", exception.getClass().getSimpleName());
             throw BusinessException.badRequest("图片保存失败，请稍后重试");
         }
+        // 文件写入不能由数据库回滚；事务未提交时主动清理新图，保留原引用对应的旧图。
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
@@ -63,6 +67,7 @@ public class ImageStorageServiceImpl implements ImageStorageService {
         removeAfterCommit(oldUrl);
         return PREFIX + filename;
     }
+    /** 只清理本服务生成的图片引用，提交成功前不删除仍可能被数据库引用的旧文件。 */
     @Override
     public void removeAfterCommit(String url) {
         if (url == null) return;
@@ -76,6 +81,7 @@ public class ImageStorageServiceImpl implements ImageStorageService {
             public void afterCommit() { delete(old); }
         });
     }
+    /** 文件清理失败保留可定位日志，不回滚已经提交的图片引用。 */
     private void delete(Path path) {
         try { Files.deleteIfExists(path); }
         catch (IOException exception) { log.warn("图片清理失败，文件={}，异常类型={}", path.getFileName(), exception.getClass().getSimpleName()); }

@@ -15,5 +15,6 @@ public record ClubVO(
         long leaderUserId,
         @Schema(description = "社团状态：ACTIVE 启用、DISABLED 停用")
         String status,
+        /** 社团 Logo 的同源相对 URL，未设置时为空。 */
         String logoUrl) {
 }

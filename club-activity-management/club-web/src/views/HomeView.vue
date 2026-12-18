@@ -12,6 +12,7 @@ import { formatDateTime } from '../utils/dateTime'
 
 const roleNames = { STUDENT: '普通学生', LEADER: '社团负责人', ADMIN: '系统管理员' }
 const signedIn = computed(() => Boolean(session.state.token))
+// 主区按管理员、负责人、学生排序；只影响首页布局，不产生额外权限或覆盖兼有角色。
 const primaryRole = computed(() => !signedIn.value ? 'GUEST'
   : [Role.ADMIN, Role.LEADER, Role.STUDENT].find(role => session.hasRole(role)) || 'ACCOUNT')
 const identity = computed(() => `${session.state.token}:${session.state.user?.roles?.join(',') || ''}`)
@@ -83,6 +84,7 @@ async function load() {
   }))
 }
 
+// 卡片使用服务端 total 或汇总字段，不能用首页少量记录计数；报名和申请均包含历史状态。
 const stats = computed(() => {
   const definitions = {
     ADMIN: [
@@ -110,6 +112,7 @@ const stats = computed(() => {
   }))
 })
 
+// 主列表保留各接口排序：待审活动按创建时间升序、待审申请降序、公开活动按开始时间升序。
 const workSource = computed(() => primaryRole.value === Role.ADMIN ? 'pending' : primaryRole.value === Role.LEADER ? 'applications' : 'activities')
 const workFailed = computed(() => Boolean(errors.value[workSource.value]))
 const workLoading = computed(() => Boolean(loadingKeys.value[workSource.value]))
@@ -127,6 +130,7 @@ const workItems = computed(() => (resources.value[workSource.value]?.records || 
   tone: primaryRole.value === Role.ADMIN ? 'orange' : row.phase === 'REGISTRATION_OPEN' ? 'green' : 'blue',
 }))
 const messages = computed(() => resources.value.messages?.records || [])
+// 快捷入口按实际持有角色叠加，负责人仍可进入学生页面；访客只获得公开入口。
 const links = computed(() => {
   const items = []
   if (session.hasRole(Role.ADMIN) && signedIn.value) items.push(

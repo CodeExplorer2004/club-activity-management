@@ -14,5 +14,6 @@ public record CurrentUserVO(
         String realName,
         @Schema(description = "角色列表：STUDENT 学生，LEADER 负责人，ADMIN 管理员")
         List<String> roles,
+        /** 本人头像的同源相对 URL，未设置时为空。 */
         String avatarUrl) {
 }
