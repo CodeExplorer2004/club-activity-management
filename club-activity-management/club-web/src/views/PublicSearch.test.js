@@ -1,3 +1,4 @@
+import { createRouter, createMemoryHistory } from 'vue-router'
 import { createRenderer, nextTick, ssrContextKey } from 'vue'
 import { afterEach, expect, it } from 'vitest'
 import ClubList from './club/ClubListView.vue'
@@ -8,11 +9,15 @@ const adapter = http.defaults.adapter
 let app
 afterEach(() => { app?.unmount(); http.defaults.adapter = adapter })
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
-function mount(component) {
+async function mount(component) {
   const renderer = createRenderer({ createElement: () => ({}), createText: () => ({}), createComment: () => ({}), insert() {}, remove() {}, setText() {}, setElementText() {}, patchProp() {}, parentNode: () => null, nextSibling: () => null })
   app = renderer.createApp(component)
   app.provide(ssrContextKey, { modules: new Set() })
   app.config.warnHandler = () => {}
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: {} }] })
+  app.use(router)
+  await router.push('/activities')
+  await router.isReady()
   app.mount({})
   return app._instance.setupState
 }
@@ -23,7 +28,7 @@ it.each([[ClubList, '/clubs'], [ActivityList, '/activities']])('searches, pages 
     requests.push({ url: config.url, params: { ...config.params } })
     return { config, status: 200, headers: {}, data: { code: 0, data: { records: [], total: 0 } } }
   }
-  const page = mount(component)
+  const page = await mount(component)
   await settle()
   page.keyword = ' 阅读 '
   expect(page.search).toBeTypeOf('function')
@@ -36,6 +41,7 @@ it.each([[ClubList, '/clubs'], [ActivityList, '/activities']])('searches, pages 
   if (url === '/activities') {
     page.phaseFilter = 'ALL'
     await nextTick()
+    await settle()
     await settle()
     expect(requests.at(-1).params).toEqual({ page: 1, size: 10, keyword: '阅读', phase: 'ALL' })
   }

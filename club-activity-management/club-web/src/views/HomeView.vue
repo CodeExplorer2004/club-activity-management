@@ -91,7 +91,7 @@ const stats = computed(() => {
       ['pending', 'total', '待审核活动', '等待你处理的活动申请', '/admin/activity-audit', 'review', 'blue'],
       ['summary', 'userCount', '用户总数', '包含已封禁账号', '/admin/users', 'people', 'purple'],
       ['summary', 'clubCount', '启用社团', '当前正常运行的社团', '/admin/clubs', 'club', 'green'],
-      ['summary', 'activityCount', '已通过活动', '累计审核通过，含已结束', '/admin/dashboard', 'activity', 'orange'],
+      ['summary', 'activityCount', '已通过活动', '累计审核通过，含已结束', '/activities?phase=ALL', 'activity', 'orange'],
     ],
     LEADER: [
       ['clubs', 'total', '负责社团', '本人负责且启用的社团', '/leader/members', 'club', 'blue'],

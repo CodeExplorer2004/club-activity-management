@@ -141,3 +141,10 @@ it('ignores older refresh results and results returned after unmount', async () 
   await loading
   expect(page.stats.every(item => item.value !== 999)).toBe(true)
 })
+
+it('links the approved total to all public approved activities while keeping pending actions', async () => {
+  const page = mount(['ADMIN'], async config => reply(config, config.url.endsWith('unread-count') ? { count: 0 } : pageData))
+  await settle()
+  expect(page.stats.find(item => item.label === '已通过活动').to).toBe('/activities?phase=ALL')
+  expect(page.links.map(item => item.to)).toContain('/admin/activity-audit')
+})
