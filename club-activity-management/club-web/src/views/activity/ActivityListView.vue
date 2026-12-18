@@ -5,7 +5,7 @@ import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
 import { usePagedList } from '../../composables/usePagedList'
 import { useRouter, useRoute } from 'vue-router'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { activityApi } from '../../api/activity'
 import { session } from '../../stores/session'
@@ -22,7 +22,6 @@ const { submitting, run } = useSubmission()
 // 活动广场：关键词与阶段一起交给后端过滤，避免只搜索当前页造成漏查。
 const keyword = ref('')
 const { records: activities, total, page, size, loading, load, search } = usePagedList((params) => activityApi.list({ ...params, phase: phaseFilter.value, keyword: keyword.value.trim() }))
-const phaseFilter = ref('ACTIVE')
 const phaseFilters = [
   { value: 'ACTIVE', label: '未结束' },
   { value: 'ALL', label: '全部' },
@@ -32,6 +31,12 @@ const phaseFilters = [
   { value: ActivityPhase.IN_PROGRESS, label: '进行中' },
   { value: ActivityPhase.FINISHED, label: '已结束' },
 ]
+
+// URL 是阶段筛选的唯一来源；缺失、数组或非法值统一回到“未结束”。
+const phaseFilter = computed({
+  get: () => phaseFilters.some(option => option.value === route.query.phase) ? route.query.phase : 'ACTIVE',
+  set: phase => router.push({ query: { ...route.query, phase } }),
+})
 
 const detailVisible = ref(false)
 const detailLoading = ref(false)
