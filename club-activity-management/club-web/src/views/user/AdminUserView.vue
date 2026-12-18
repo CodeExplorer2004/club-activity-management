@@ -1,4 +1,8 @@
 <script setup>
+import EntityImage from '../../components/EntityImage.vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { session } from '../../stores/session'
+import { useSubmission } from '../../composables/useSubmission'
 import { roleNames } from '../../constants/business'
 
 import ListPagination from '../../components/ListPagination.vue'
@@ -11,6 +15,17 @@ import { formatDateTime } from '../../utils/dateTime'
 const keyword = ref('')
 const { records: users, total, page, size, loading, load, search } = usePagedList((params) => userApi.list({ ...params, keyword: keyword.value }))
 
+const { submitting, run } = useSubmission()
+async function changeEnabled(row) {
+  return run(async () => {
+    const action = row.enabled ? '封禁' : '解封'
+    try { await ElMessageBox.confirm(`确定${action}“${row.realName}”吗？${row.enabled ? '封禁后将无法登录，已有会话也会失效。' : '解封后可重新登录。'}`, action, { type: 'warning' }) }
+    catch { return }
+    await userApi.setEnabled(row.id, !row.enabled)
+    ElMessage.success(`账号已${action}`)
+    await load()
+  })
+}
 onMounted(load)
 </script>
 
@@ -32,6 +47,7 @@ onMounted(load)
     </div>
 
     <el-table v-loading="loading" :data="users" empty-text="暂无注册用户">
+      <el-table-column label="头像" width="70"><template #default="{ row }"><EntityImage :src="row.avatarUrl" :name="row.realName" /></template></el-table-column>
       <el-table-column prop="id" label="用户ID" width="90" />
       <el-table-column prop="studentNo" label="学号/账号" width="160" />
       <el-table-column prop="realName" label="姓名" width="140" />
@@ -45,13 +61,14 @@ onMounted(load)
       <el-table-column label="状态" width="100">
         <template #default="scope">
           <el-tag :type="scope.row.enabled ? 'success' : 'danger'">
-            {{ scope.row.enabled ? '启用' : '停用' }}
+            {{ scope.row.enabled ? '正常' : '已封禁' }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="createdAt" label="注册时间" width="180">
         <template #default="scope">{{ formatDateTime(scope.row.createdAt) }}</template>
       </el-table-column>
+      <el-table-column label="操作" width="100"><template #default="{ row }"><el-button link :type="row.enabled ? 'danger' : 'primary'" :disabled="submitting || row.id === session.state.user?.id" @click="changeEnabled(row)">{{ row.enabled ? '封禁' : '解封' }}</el-button></template></el-table-column>
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>

@@ -68,13 +68,13 @@ class HttpBoundaryIntegrationTest {
         user.setEnabled(false);
         users.updateById(user);
         mvc.perform(get("/api/me/registrations").header("satoken", session.token()))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(403));
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value(401));
         mvc.perform(get("/api/auth/me").header("satoken", session.token()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/logout").header("satoken", session.token()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/activities/1/registrations").header("satoken", session.token()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/activities").header("satoken", session.token()))
                 .andExpect(status().isOk());
     }

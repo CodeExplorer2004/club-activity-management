@@ -13,7 +13,8 @@ import org.springframework.context.annotation.Configuration;
         "edu.fjut.clubactivity.user.mapper",
         "edu.fjut.clubactivity.club.mapper",
         "edu.fjut.clubactivity.activity.mapper",
-        "edu.fjut.clubactivity.dashboard.mapper"
+        "edu.fjut.clubactivity.dashboard.mapper",
+        "edu.fjut.clubactivity.notification.mapper"
 })
 public class MybatisPlusConfig {
 

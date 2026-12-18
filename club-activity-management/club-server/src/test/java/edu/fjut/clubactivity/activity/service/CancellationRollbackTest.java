@@ -32,6 +32,7 @@ class CancellationRollbackTest extends ActivityFlowTestSupport {
 
     @AfterEach
     void cleanupCommittedFixtures() {
+        jdbc.update("delete from notification where user_id in (?,?,?,?)", leaderId, outsiderLeaderId, studentId, otherStudentId);
         String clubs = "select id from club_info where leader_user_id in (?,?)";
         String activities = "select id from activity_info where club_id in (" + clubs + ")";
         jdbc.update("delete from activity_registration where activity_id in (" + activities + ")", leaderId, outsiderLeaderId);

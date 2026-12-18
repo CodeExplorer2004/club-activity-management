@@ -29,6 +29,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import edu.fjut.clubactivity.notification.service.NotificationService;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -39,12 +40,14 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
     private final ClubMapper clubMapper;
     private final UserMapper userMapper;
     private final Clock businessClock;
+    private final NotificationService notifications;
 
     public JoinApplicationServiceImpl(JoinApplicationMapper applicationMapper,
                                   ClubMemberMapper memberMapper,
                                   ClubMapper clubMapper,
                                   UserMapper userMapper,
-                                  Clock businessClock) {
+                                  Clock businessClock, NotificationService notifications) {
+        this.notifications = notifications;
         this.applicationMapper = applicationMapper;
         this.memberMapper = memberMapper;
         this.clubMapper = clubMapper;
@@ -140,6 +143,10 @@ public class JoinApplicationServiceImpl implements JoinApplicationService {
         if (JoinApplicationStatus.APPROVED.code().equals(nextStatus)) {
             activateMembership(application.getClubId(), application.getUserId());
         }
+        boolean approved = JoinApplicationStatus.APPROVED.code().equals(nextStatus);
+        notifications.send(List.of(application.getUserId()), approved ? "JOIN_APPROVED" : "JOIN_REJECTED",
+                approved ? "入社申请已通过" : "入社申请已驳回",
+                "社团：" + currentClub.getClubName() + (approved ? "，你的入社申请已通过。" : "，驳回原因：" + request.reason().trim()));
     }
 
     /** 状态和社团归属均在分页前过滤，ALL 也不能越过本人负责社团的范围。 */

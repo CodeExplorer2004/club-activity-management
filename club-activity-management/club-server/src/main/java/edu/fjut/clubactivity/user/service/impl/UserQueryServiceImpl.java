@@ -68,6 +68,6 @@ public class UserQueryServiceImpl implements UserQueryService {
                 .forEach(relation -> userRoles.computeIfAbsent(relation.getUserId(), ignored -> new ArrayList<>())
                         .add(roles.get(relation.getRoleId())));
         return result.map(user -> new UserSummaryVO(user.getId(), user.getStudentNo(), user.getRealName(),
-                Boolean.TRUE.equals(user.getEnabled()), userRoles.getOrDefault(user.getId(), List.of()), user.getCreatedAt()));
+                Boolean.TRUE.equals(user.getEnabled()), userRoles.getOrDefault(user.getId(), List.of()), user.getCreatedAt(), user.getAvatarUrl()));
     }
 }

@@ -33,6 +33,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import edu.fjut.clubactivity.common.service.ImageStorageService;
+import org.springframework.web.multipart.MultipartFile;
+
 
 @Service
 public class ClubServiceImpl implements ClubService {
@@ -42,12 +45,14 @@ public class ClubServiceImpl implements ClubService {
     private final UserMapper userMapper;
     private final UserRoleService userRoleService;
     private final Clock clock;
+    private final ImageStorageService images;
     private final JoinApplicationMapper applications;
 
     public ClubServiceImpl(ClubMapper clubMapper,
                        ClubMemberMapper clubMemberMapper,
                        UserMapper userMapper,
-                       UserRoleService userRoleService, Clock clock, JoinApplicationMapper applications) {
+                       UserRoleService userRoleService, Clock clock, JoinApplicationMapper applications, ImageStorageService images) {
+        this.images = images;
         this.clubMapper = clubMapper;
         this.clubMemberMapper = clubMemberMapper;
         this.userMapper = userMapper;
@@ -184,7 +189,7 @@ public class ClubServiceImpl implements ClubService {
         return result.map(club -> {
             User leader = leaders.get(club.getLeaderUserId());
             return new AdminClubVO(club.getId(), club.getClubName(), club.getDescription(), club.getLeaderUserId(),
-                    leader.getStudentNo(), leader.getRealName(), club.getStatus());
+                    leader.getStudentNo(), leader.getRealName(), club.getStatus(), club.getLogoUrl());
         });
     }
 
@@ -220,10 +225,37 @@ public class ClubServiceImpl implements ClubService {
         }
     }
 
+    @Override
+    @Transactional
+    public void changeStatus(long clubId, ClubStatus status) {
+        Club club = clubMapper.selectForUpdate(clubId);
+        if (club == null) throw BusinessException.notFound("社团不存在");
+        if (status.code().equals(club.getStatus())) return;
+        clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, clubId).set(Club::getStatus, status.code()));
+    }
+
+    @Override
+    public void requireLeaderForUpdate(long clubId, long userId) {
+        Club club = clubMapper.selectForUpdate(clubId);
+        if (club == null || !ClubStatus.ACTIVE.code().equals(club.getStatus())) throw BusinessException.notFound("社团不存在或已停用");
+        if (club.getLeaderUserId() != userId) throw BusinessException.forbidden("只能管理自己负责的社团");
+    }
+
+    @Override
+    @Transactional
+    public String updateLogo(long clubId, long userId, MultipartFile file) {
+        requireLeaderForUpdate(clubId, userId);
+        Club club = clubMapper.selectById(clubId);
+        String url = file == null ? null : images.save(file, club.getLogoUrl());
+        if (file == null) images.removeAfterCommit(club.getLogoUrl());
+        clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, clubId).set(Club::getLogoUrl, url));
+        return url;
+    }
+
     private ClubVO toResponse(Club club) {
         return new ClubVO(
                 club.getId(), club.getClubName(), club.getDescription(),
-                club.getLeaderUserId(), club.getStatus());
+                club.getLeaderUserId(), club.getStatus(), club.getLogoUrl());
     }
 
 }

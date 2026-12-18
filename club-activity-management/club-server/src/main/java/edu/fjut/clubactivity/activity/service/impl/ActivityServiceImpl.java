@@ -34,6 +34,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import edu.fjut.clubactivity.notification.service.NotificationService;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -47,12 +48,14 @@ public class ActivityServiceImpl implements ActivityService {
     private final ClubService clubService;
     private final Clock businessClock;
     private final UserRoleService userRoleService;
+    private final NotificationService notifications;
 
     public ActivityServiceImpl(ActivityMapper activityMapper,
                            ActivityAuditMapper auditMapper,
                            ClubMapper clubMapper,
                            ClubService clubService,
-                               Clock businessClock, UserRoleService userRoleService, ActivityRegistrationMapper registrations) {
+                               Clock businessClock, UserRoleService userRoleService, ActivityRegistrationMapper registrations, NotificationService notifications) {
+        this.notifications = notifications;
         this.activityMapper = activityMapper;
         this.auditMapper = auditMapper;
         this.clubMapper = clubMapper;
@@ -66,7 +69,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public long create(long leaderId, ActivityAddDTO request) {
-        clubService.requireLeader(request.clubId(), leaderId);
+        clubService.requireLeaderForUpdate(request.clubId(), leaderId);
         validateTimeOrder(request);
 
         Activity activity = new Activity();
@@ -90,8 +93,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void update(long activityId, long leaderId, ActivityAddDTO request) {
-        Activity activity = requireActivity(activityId);
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         if (!ActivityAuditStatus.DRAFT.code().equals(activity.getAuditStatus())
                 && !ActivityAuditStatus.REJECTED.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有草稿或已驳回活动可以修改");
@@ -122,8 +124,7 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void submit(long activityId, long leaderId) {
-        Activity activity = requireActivity(activityId);
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         if (!ActivityAuditStatus.DRAFT.code().equals(activity.getAuditStatus())
                 && !ActivityAuditStatus.REJECTED.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有草稿或已驳回活动可以提交");
@@ -143,14 +144,16 @@ public class ActivityServiceImpl implements ActivityService {
     @Transactional
     @Override
     public void cancel(long activityId, long leaderId, String reason) {
-        Activity activity = activityMapper.selectForUpdate(activityId);
-        if (activity == null) throw BusinessException.notFound("活动不存在");
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         LocalDateTime now = LocalDateTime.now(businessClock);
         if (!List.of(ActivityAuditStatus.PENDING.code(), ActivityAuditStatus.APPROVED.code()).contains(activity.getAuditStatus())
                 || !now.isBefore(activity.getStartAt())) {
             throw BusinessException.badRequest("只能取消尚未开始的待审核或已通过活动");
         }
+        List<Long> recipients = registrations.selectList(Wrappers.<ActivityRegistration>lambdaQuery()
+                .eq(ActivityRegistration::getActivityId, activityId)
+                .in(ActivityRegistration::getStatus, RegistrationStatus.REGISTERED.code(), RegistrationStatus.CHECKED_IN.code()).last("for update"))
+                .stream().map(ActivityRegistration::getUserId).toList();
         activity.setAuditStatus(ActivityAuditStatus.CANCELLED.code());
         activity.setCancelReason(reason.trim());
         activity.setCancelledAt(now);
@@ -159,15 +162,14 @@ public class ActivityServiceImpl implements ActivityService {
         registrations.update(null, Wrappers.<ActivityRegistration>lambdaUpdate().eq(ActivityRegistration::getActivityId, activityId)
                 .in(ActivityRegistration::getStatus, RegistrationStatus.REGISTERED.code(), RegistrationStatus.CHECKED_IN.code())
                 .set(ActivityRegistration::getStatus, RegistrationStatus.CANCELLED.code()).set(ActivityRegistration::getCancelledAt, now));
+        notifications.send(recipients, "ACTIVITY_CANCELLED", "活动已取消", "活动：" + activity.getTitle() + "，取消原因：" + reason.trim());
     }
 
     /** 负责人把待审核活动撤回为草稿，以便继续修改。 */
     @Transactional
     @Override
     public void withdraw(long activityId, long leaderId) {
-        Activity activity = activityMapper.selectForUpdate(activityId);
-        if (activity == null) throw BusinessException.notFound("活动不存在");
-        clubService.requireLeader(activity.getClubId(), leaderId);
+        Activity activity = lockForLeader(activityId, leaderId);
         if (!ActivityAuditStatus.PENDING.code().equals(activity.getAuditStatus())) {
             throw BusinessException.badRequest("只有待审核活动可以撤回，请刷新状态");
         }
@@ -184,6 +186,11 @@ public class ActivityServiceImpl implements ActivityService {
     public void decide(long activityId, long adminId, ActivityAuditDTO request) {
         if (!userRoleService.hasRole(adminId, RoleCode.ADMIN)) {
             throw BusinessException.forbidden("只有管理员可以审核活动");
+        }
+        Activity original = requireActivity(activityId);
+        Club club = clubMapper.selectForUpdate(original.getClubId());
+        if (request.decision() == AuditDecision.APPROVE && !ClubStatus.ACTIVE.code().equals(club.getStatus())) {
+            throw BusinessException.badRequest("停用社团的活动不能审核通过");
         }
         Activity activity = activityMapper.selectForUpdate(activityId);
         if (activity == null) throw BusinessException.notFound("活动不存在");
@@ -213,6 +220,10 @@ public class ActivityServiceImpl implements ActivityService {
         audit.setDecision(request.decision().code());
         audit.setReason(request.reason() == null ? null : request.reason().trim());
         auditMapper.insert(audit);
+        boolean approved = request.decision() == AuditDecision.APPROVE;
+        notifications.send(List.of(club.getLeaderUserId()), approved ? "ACTIVITY_APPROVED" : "ACTIVITY_REJECTED",
+                approved ? "活动审核已通过" : "活动审核已驳回",
+                "活动：" + activity.getTitle() + (approved ? "，审核已通过。" : "，驳回原因：" + request.reason().trim()));
     }
 
     /** 公开分页查询已通过审核的活动；阶段过滤在查询前完成，保证分页总数与筛选结果一致。 */
@@ -318,6 +329,13 @@ public class ActivityServiceImpl implements ActivityService {
             throw BusinessException.notFound("活动不存在");
         }
         return activity;
+    }
+
+    /** 社团先于活动加锁，与社团停用保持一致顺序。 */
+    private Activity lockForLeader(long activityId, long leaderId) {
+        Activity original = requireActivity(activityId);
+        clubService.requireLeaderForUpdate(original.getClubId(), leaderId);
+        return activityMapper.selectForUpdate(activityId);
     }
 
     private void validateTimeOrder(ActivityAddDTO request) {

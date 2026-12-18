@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     student_no VARCHAR(32) NOT NULL UNIQUE,
     real_name VARCHAR(64) NOT NULL,
     password_hash VARCHAR(100) NOT NULL,
+    avatar_url VARCHAR(255),
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_user_created (created_at, id)
@@ -26,6 +27,7 @@ CREATE TABLE IF NOT EXISTS sys_user_role (
 CREATE TABLE IF NOT EXISTS club_info (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     club_name VARCHAR(100) NOT NULL UNIQUE,
+    logo_url VARCHAR(255),
     description VARCHAR(1000) NOT NULL,
     leader_user_id BIGINT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
@@ -139,3 +141,16 @@ CREATE TABLE IF NOT EXISTS activity_review (
     FOREIGN KEY (user_id) REFERENCES sys_user(id)
 );
 
+
+CREATE TABLE IF NOT EXISTS notification (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    type VARCHAR(40) NOT NULL,
+    title VARCHAR(120) NOT NULL,
+    content VARCHAR(1000) NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_notification_user_read_created (user_id, is_read, created_at, id),
+    INDEX idx_notification_user_created (user_id, created_at, id),
+    FOREIGN KEY (user_id) REFERENCES sys_user(id)
+);

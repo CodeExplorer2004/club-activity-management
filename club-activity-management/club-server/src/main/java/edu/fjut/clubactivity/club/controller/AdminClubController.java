@@ -26,6 +26,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import edu.fjut.clubactivity.club.dto.ClubStatusUpdateDTO;
+
 
 /** 管理员社团管理接口，负责社团创建、修改与负责人交接。 */
 @Tag(name = "管理员-社团管理", description = "需要 ADMIN 角色")
@@ -39,6 +41,16 @@ public class AdminClubController {
 
     public AdminClubController(ClubService clubService) {
         this.clubService = clubService;
+    }
+
+    /** 启用或停用社团，保留所有历史数据。 */
+    @PatchMapping("/{clubId}/status")
+    @Operation(summary = "启用或停用社团")
+    public Result<Void> changeStatus(@PathVariable @Positive long clubId,
+            @Valid @RequestBody ClubStatusUpdateDTO request) {
+        StpUtil.checkRole(RoleCode.ADMIN.code());
+        clubService.changeStatus(clubId, request.status());
+        return Result.success();
     }
 
     /** 分页查询全部社团，含负责人身份信息，仅供管理端使用。 */

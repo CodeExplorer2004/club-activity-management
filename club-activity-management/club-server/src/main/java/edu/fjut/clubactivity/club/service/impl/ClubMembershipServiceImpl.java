@@ -90,7 +90,7 @@ public class ClubMembershipServiceImpl implements ClubMembershipService {
                 .stream().collect(Collectors.toMap(Club::getId, Function.identity()));
         return page.map(member -> {
             Club club = clubMap.get(member.getClubId());
-            return new MyClubVO(club.getId(), club.getClubName(), club.getDescription(), member.getMemberRole(), member.getJoinedAt());
+            return new MyClubVO(club.getId(), club.getClubName(), club.getDescription(), member.getMemberRole(), member.getJoinedAt(), club.getLogoUrl());
         });
     }
 }

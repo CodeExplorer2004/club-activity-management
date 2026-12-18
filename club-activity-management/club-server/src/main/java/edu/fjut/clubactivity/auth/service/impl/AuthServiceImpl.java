@@ -117,6 +117,6 @@ public class AuthServiceImpl implements AuthService {
     private CurrentUserVO toResponse(User user) {
         List<String> roles = userRoleMapper.selectRoleCodes(user.getId());
         return new CurrentUserVO(
-                user.getId(), user.getStudentNo(), user.getRealName(), List.copyOf(roles));
+                user.getId(), user.getStudentNo(), user.getRealName(), List.copyOf(roles), user.getAvatarUrl());
     }
 }

@@ -24,6 +24,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
 
 /** 集中把后端异常转换为前端可读的统一响应。 */
 @RestControllerAdvice
@@ -72,7 +74,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Result.failure(ErrorCode.BAD_REQUEST, "请求 JSON 格式或字段类型不正确"));
     }
 
-    @ExceptionHandler({TypeMismatchException.class, BindException.class,
+    @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.multipart.MultipartException.class, TypeMismatchException.class, BindException.class,
             ServletRequestBindingException.class})
     public ResponseEntity<Result<Void>> handleRequestParameters(Exception exception) {
         return ResponseEntity.badRequest().body(Result.failure(ErrorCode.BAD_REQUEST, "请求参数类型、范围或格式不正确"));
@@ -87,6 +90,11 @@ public class GlobalExceptionHandler {
         int status = error.getStatusCode().value();
         return ResponseEntity.status(error.getStatusCode()).headers(error.getHeaders())
                 .body(Result.failure(status, HttpStatus.valueOf(status).getReasonPhrase()));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Result<Void>> handleUploadSize(MaxUploadSizeExceededException exception) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Result.failure(413, "图片不能超过2MB"));
     }
 
     @ExceptionHandler(Exception.class)

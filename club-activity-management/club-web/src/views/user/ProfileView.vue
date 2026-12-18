@@ -1,4 +1,6 @@
 <script setup>
+import EntityImage from '../../components/EntityImage.vue'
+import ImageEditor from '../../components/ImageEditor.vue'
 import { onMounted, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import { authApi } from '../../api/auth'
@@ -18,6 +20,9 @@ onMounted(() => run(async () => {
   form.realName = data.realName
   session.login(session.state.token, data)
 }))
+function avatarChanged(data) {
+  session.login(session.state.token, { ...session.state.user, avatarUrl: data?.avatarUrl ?? null })
+}
 // 保存姓名后同步更新会话中的用户信息，侧边栏问候语与权限展示随之刷新。
 async function save() {
   const error = validateForm('profile', form)
@@ -46,6 +51,7 @@ async function changePassword() {
   <el-card class="page-card">
     <h1 class="page-title">个人资料</h1>
     <el-form label-width="100px" style="max-width: 500px" @submit.prevent="save">
+      <el-form-item label="头像"><EntityImage :src="session.state.user?.avatarUrl" :name="session.state.user?.realName" :size="64" /><span style="margin-left: 16px"><ImageEditor :has-image="!!session.state.user?.avatarUrl" :upload="authApi.uploadAvatar" :remove="authApi.removeAvatar" @changed="avatarChanged" /></span></el-form-item>
       <el-form-item label="账号">{{ session.state.user?.studentNo }}</el-form-item>
       <el-form-item label="角色">{{ session.state.user?.roles.map(role => roleNames[role]).join('、') }}</el-form-item>
       <el-form-item label="姓名"><el-input v-model="form.realName" maxlength="64" show-word-limit /></el-form-item>

@@ -18,5 +18,6 @@ public record UserSummaryVO(
         @Schema(description = "角色列表：STUDENT 学生，LEADER 负责人，ADMIN 管理员")
         List<String> roles,
         @Schema(description = "创建时间", example = "2026-12-10T14:00:00")
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String avatarUrl) {
 }

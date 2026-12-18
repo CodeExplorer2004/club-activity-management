@@ -14,6 +14,7 @@ public class Club {
     private Long id;
     private String clubName;
     private String description;
+    private String logoUrl;
     private Long leaderUserId;
     private String status;
     private LocalDateTime createdAt;

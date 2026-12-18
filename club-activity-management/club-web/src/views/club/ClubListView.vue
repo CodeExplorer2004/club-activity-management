@@ -1,4 +1,5 @@
 <script setup>
+import EntityImage from '../../components/EntityImage.vue'
 import { Role } from '../../constants/business'
 
 import { validateForm } from '../../utils/formValidation'
@@ -51,7 +52,8 @@ onMounted(load)
       <el-button type="primary" @click="search">搜索</el-button>
     </div>
     <el-table v-loading="loading" :data="clubs" empty-text="当前条件下暂无社团">
-      <el-table-column prop="name" label="社团名称" width="220" />
+      <el-table-column label="Logo" width="80"><template #default="{ row }"><EntityImage :src="row.logoUrl" :name="row.name" /></template></el-table-column>
+    <el-table-column prop="name" label="社团名称" width="220" />
       <el-table-column prop="description" label="简介" />
       <el-table-column label="操作" width="120">
         <template #default="scope">

@@ -24,7 +24,7 @@ export function createHttpClient(sessionStore, onUnauthorized) {
       if (response.data.code !== 0) {
         const error = new Error(response.data.message || '请求失败')
         error.response = response
-        if ([401, 11011].includes(response.data.code)) {
+        if ([401, 11011].includes(response.data.code) && (response.config?.headers?.satoken || '') === sessionStore.state.token) {
           sessionStore.logout()
           onUnauthorized('/login')
         }
@@ -35,7 +35,7 @@ export function createHttpClient(sessionStore, onUnauthorized) {
     (error) => {
       const status = error.response?.status
       const code = error.response?.data?.code
-      if (status === 401 || code === 401 || code === 11011) {
+      if ((status === 401 || code === 401 || code === 11011) && ((error.config || error.response?.config)?.headers?.satoken || '') === sessionStore.state.token) {
         sessionStore.logout()
         onUnauthorized('/login')
       }

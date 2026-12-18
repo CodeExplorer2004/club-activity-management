@@ -13,5 +13,6 @@ public record CurrentUserVO(
         @Schema(description = "姓名")
         String realName,
         @Schema(description = "角色列表：STUDENT 学生，LEADER 负责人，ADMIN 管理员")
-        List<String> roles) {
+        List<String> roles,
+        String avatarUrl) {
 }

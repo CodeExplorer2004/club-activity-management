@@ -16,6 +16,7 @@ SET @demo_password_hash = '$2a$10$bgmc0ynCocWKpsq5BTkEHum8odot7QoxCjF1qZnzJShhXT
 -- 按外键依赖从子表到父表清理；TRUNCATE 同时重置自增主键，
 -- 使后续固定演示数据在每次执行后都得到相同 ID。
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE notification;
 TRUNCATE TABLE activity_review;
 TRUNCATE TABLE activity_attendance;
 TRUNCATE TABLE activity_registration;

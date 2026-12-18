@@ -46,7 +46,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             throw BusinessException.unauthorized("登录账号已不存在，请重新登录");
         }
         if (!Boolean.TRUE.equals(user.getEnabled())) {
-            throw BusinessException.forbidden("当前账号已被停用");
+            StpUtil.logout();
+            throw BusinessException.unauthorized("当前账号已被封禁，请联系管理员");
         }
         return true;
     }

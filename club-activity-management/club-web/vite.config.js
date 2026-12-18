@@ -8,6 +8,7 @@ export default defineConfig({
     // 开发时由 Vite 转发 API，可避免浏览器跨域配置干扰初学者联调。
     proxy: {
       '/api': 'http://localhost:8080',
+      '/uploads': 'http://localhost:8080',
     },
   },
   test: {
