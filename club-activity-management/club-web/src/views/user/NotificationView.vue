@@ -7,12 +7,15 @@ import { useSubmission } from '../../composables/useSubmission'
 import { notificationApi } from '../../api/notification'
 import { refreshUnread } from '../../stores/notifications'
 import { formatDateTime } from '../../utils/dateTime'
+// 空字符串对应“全部消息”，请求时省略 readStatus；已读筛选交给服务端分页前执行。
 const readStatus = ref('')
 const { records, total, page, size, loading, load: loadMessages, search } = usePagedList(params => notificationApi.list({ ...params, ...(readStatus.value ? { readStatus: readStatus.value } : {}) }))
 const { submitting, run } = useSubmission()
 watch(readStatus, search)
 onMounted(load)
+// 手动刷新同时更新列表与全局角标，避免两处显示来自不同次操作的结果。
 async function load() { await Promise.all([loadMessages(), refreshUnread()]) }
+// 筛选为未读时，标记后该条记录会离开列表，因此重新从第一页查询并同步角标。
 async function markRead(row) {
   return run(async () => {
     await notificationApi.markRead(row.id)

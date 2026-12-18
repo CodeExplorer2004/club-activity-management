@@ -30,11 +30,13 @@ public class UserAccountController {
     private final AuthService auth;
     public UserAccountController(UserAccountService accounts, AuthService auth) { this.accounts = accounts; this.auth = auth; }
 
+    /** 上传或更换本人头像，multipart 字段为 file，成功返回新的 avatarUrl。 */
     @PostMapping("/avatar")
     @Operation(summary = "上传或更换本人头像")
     public Result<Map<String, String>> uploadAvatar(@RequestParam("file") MultipartFile file) {
         return Result.success(Map.of("avatarUrl", accounts.updateAvatar(StpUtil.getLoginIdAsLong(), file)));
     }
+    /** 移除本人头像；没有头像时也成功返回，前端恢复默认展示。 */
     @DeleteMapping("/avatar")
     @Operation(summary = "移除本人头像")
     public Result<Void> removeAvatar() {

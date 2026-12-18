@@ -19,5 +19,6 @@ public record UserSummaryVO(
         List<String> roles,
         @Schema(description = "创建时间", example = "2026-12-10T14:00:00")
         LocalDateTime createdAt,
+        /** 用户头像的同源相对 URL，不包含上传目录的物理路径。 */
         String avatarUrl) {
 }

@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+/** 账号维护实现，负责资料更新、凭据变更、封禁及头像引用与文件清理的一致性。 */
 @Service
 public class UserAccountServiceImpl implements UserAccountService {
     private final UserMapper users;
@@ -57,6 +58,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         });
     }
 
+    /** 锁定用户行串行更换头像；file 为空表示移除，旧文件待事务提交后清理。 */
     @Override
     @Transactional
     public String updateAvatar(long userId, MultipartFile file) {
