@@ -4,7 +4,8 @@ import { ActivityPhase, Role } from '../../constants/business'
 import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
 import { usePagedList } from '../../composables/usePagedList'
-import { onMounted, ref, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { activityApi } from '../../api/activity'
 import { session } from '../../stores/session'
@@ -14,6 +15,8 @@ import {
   registrationActionForPhase,
 } from '../../utils/activityPresentation'
 
+const router = useRouter()
+const route = useRoute()
 const { submitting, run } = useSubmission()
 
 // 活动广场：关键词与阶段一起交给后端过滤，避免只搜索当前页造成漏查。
@@ -30,12 +33,45 @@ const phaseFilters = [
   { value: ActivityPhase.FINISHED, label: '已结束' },
 ]
 
-// 报名成功后重新加载列表，使名额与阶段展示保持最新。
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detail = ref(null)
+const detailError = ref('')
+const selectedId = ref(null)
+let detailRequest = 0
+
+// 换活动、关闭或卸载均使旧请求失效；公开接口仍由后端限制为已通过活动。
+async function openDetail(row) {
+  selectedId.value = row.id
+  detailVisible.value = true
+  detailLoading.value = true
+  detail.value = null
+  detailError.value = ''
+  const request = ++detailRequest
+  try {
+    const response = await activityApi.detail(row.id)
+    if (request === detailRequest) detail.value = response.data
+  } catch (error) {
+    if (request === detailRequest) detailError.value = error.response?.status === 404
+      ? '活动已不可公开查看' : '详情加载失败，请重试'
+  } finally {
+    if (request === detailRequest) detailLoading.value = false
+  }
+}
+function closeDetail() {
+  ++detailRequest
+  detailVisible.value = false
+  detail.value = null
+  detailLoading.value = false
+}
+onBeforeUnmount(closeDetail)
+
+// 报名接口最终校验阶段、容量及重复报名；公开详情不推断本人的报名状态。
 async function register(activity) {
   return run(async () => {
     if (registrationActionForPhase(activity.phase).disabled) return
     if (!session.state.token) {
-      ElMessage.warning('请先登录')
+      await router.push({ path: '/login', query: { redirect: route.fullPath } })
       return
     }
 
@@ -80,8 +116,9 @@ onMounted(load)
       <el-table-column label="阶段" width="130">
         <template #default="scope">{{ activityPhaseLabel(scope.row.phase) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="130">
+      <el-table-column label="操作" min-width="230">
         <template #default="scope">
+          <el-button type="primary" link @click="openDetail(scope.row)">查看详情</el-button>
           <el-button
             :disabled="submitting || registrationActionForPhase(scope.row.phase).disabled"
             v-if="session.hasRole(Role.STUDENT)"
@@ -106,4 +143,32 @@ onMounted(load)
     </el-table>
     <ListPagination v-model:page="page" v-model:size="size" :total="total" @change="load" />
   </el-card>
+  <el-drawer v-model="detailVisible" title="活动详情" size="min(680px, 100%)" @close="closeDetail">
+    <div v-loading="detailLoading">
+      <el-alert v-if="detailError" :title="detailError" type="error" :closable="false" />
+      <el-button v-if="detailError" @click="openDetail({ id: selectedId })">重试</el-button>
+      <el-descriptions v-if="detail" :column="1" border>
+        <el-descriptions-item label="活动名称"><span style="white-space: pre-wrap">{{ detail.title ?? '—' }}</span></el-descriptions-item>
+        <el-descriptions-item label="主办社团"><span style="white-space: pre-wrap">{{ detail.clubName ?? '—' }}</span></el-descriptions-item>
+        <el-descriptions-item label="地点"><span style="white-space: pre-wrap">{{ detail.location ?? '—' }}</span></el-descriptions-item>
+        <el-descriptions-item label="人数上限"><span style="white-space: pre-wrap">{{ detail.capacity ?? '—' }}</span></el-descriptions-item>
+        <el-descriptions-item label="活动安排"><span style="white-space: pre-wrap">{{ detail.description ?? '—' }}</span></el-descriptions-item>
+        <el-descriptions-item label="报名开始"><span style="white-space: pre-wrap">{{ formatDateTime(detail.signupStartAt) }}</span></el-descriptions-item>
+        <el-descriptions-item label="报名截止"><span style="white-space: pre-wrap">{{ formatDateTime(detail.signupEndAt) }}</span></el-descriptions-item>
+        <el-descriptions-item label="活动开始"><span style="white-space: pre-wrap">{{ formatDateTime(detail.startAt) }}</span></el-descriptions-item>
+        <el-descriptions-item label="活动结束"><span style="white-space: pre-wrap">{{ formatDateTime(detail.endAt) }}</span></el-descriptions-item>
+        <el-descriptions-item label="当前阶段"><span style="white-space: pre-wrap">{{ activityPhaseLabel(detail.phase) }}</span></el-descriptions-item>
+      </el-descriptions>
+    </div>
+    <template #footer>
+      <el-button @click="closeDetail">关闭</el-button>
+      <template v-if="detail">
+        <el-button v-if="session.hasRole(Role.STUDENT) || !session.state.token" type="primary"
+          :disabled="submitting || registrationActionForPhase(detail.phase).disabled" :loading="submitting" @click="register(detail)">
+          {{ !session.state.token && !registrationActionForPhase(detail.phase).disabled ? '登录后报名' : registrationActionForPhase(detail.phase).label }}
+        </el-button>
+        <span v-else class="muted">学生账号可报名</span>
+      </template>
+    </template>
+  </el-drawer>
 </template>
