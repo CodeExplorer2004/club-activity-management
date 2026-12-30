@@ -40,7 +40,8 @@ it.each([
   })
   await settle()
   expect(page.primaryRole).toBe(primary)
-  expect(requests.map(r => r.url).sort()).toEqual(paths.sort())
+  expect(requests.map(r => r.url).sort()).toEqual([...paths, '/announcements'].sort())
+  expect(requests.find(r => r.url === '/announcements').params).toEqual({ page: 1, size: 3 })
   expect(page.stats.map(item => item.value)).toEqual(values)
   for (const request of requests.filter(r => r.params)) expect(request.params.page).toBe(1)
   if (primary === 'LEADER') {
@@ -75,7 +76,22 @@ it('does not invent student privileges for a signed-in account without roles', a
   const urls = []
   mount([], async config => { urls.push(config.url); return reply(config, config.url.endsWith('unread-count') ? { count: 0 } : pageData) })
   await settle()
-  expect(urls.sort()).toEqual(['/activities', '/me/notifications', '/me/notifications/unread-count'].sort())
+  expect(urls.sort()).toEqual(['/activities', '/announcements', '/me/notifications', '/me/notifications/unread-count'].sort())
+})
+
+it('keeps personal messages available when announcements fail and retries both on refresh', async () => {
+  let fail = true
+  const page = mount(['STUDENT'], async config => {
+    if (config.url === '/announcements' && fail) throw new Error('offline')
+    return reply(config, { records: [{ title: config.url }], total: 1, count: 1 })
+  })
+  await settle()
+  expect(page.errors.announcements).toBe(true)
+  expect(page.messages[0].title).toBe('/me/notifications')
+  fail = false
+  await page.load()
+  expect(page.announcements[0].title).toBe('/announcements')
+  expect(page.messages).toHaveLength(1)
 })
 
 it('keeps successful sections usable when one resource fails and recovers on refresh', async () => {

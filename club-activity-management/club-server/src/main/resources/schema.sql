@@ -156,6 +156,23 @@ CREATE TABLE IF NOT EXISTS activity_review (
 );
 
 
+CREATE TABLE IF NOT EXISTS announcement (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    club_id BIGINT NULL,
+    title VARCHAR(120) NOT NULL,
+    content VARCHAR(2000) NOT NULL,
+    publisher_id BIGINT NOT NULL,
+    publisher_role VARCHAR(20) NOT NULL,
+    published_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    withdrawn_by BIGINT NULL,
+    withdrawn_at DATETIME NULL,
+    INDEX idx_announcement_visible (withdrawn_at, published_at, id),
+    INDEX idx_announcement_club (club_id, published_at, id),
+    FOREIGN KEY (club_id) REFERENCES club_info(id),
+    FOREIGN KEY (publisher_id) REFERENCES sys_user(id),
+    FOREIGN KEY (withdrawn_by) REFERENCES sys_user(id)
+);
+
 CREATE TABLE IF NOT EXISTS notification (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     user_id BIGINT NOT NULL,

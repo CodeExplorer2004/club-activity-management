@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import EntityImage from '../components/EntityImage.vue'
 import { activityApi } from '../api/activity'
+import { announcementApi } from '../api/announcement'
 import { clubApi } from '../api/club'
 import { dashboardApi } from '../api/dashboard'
 import { notificationApi } from '../api/notification'
@@ -65,6 +66,7 @@ async function load() {
     }
   }
   if (signedIn.value) {
+    loaders.announcements = () => announcementApi.list({ page: 1, size: 3 })
     loaders.messages = () => notificationApi.list({ page: 1, size: 3 })
     loaders.unread = () => notificationApi.unreadCount()
   }
@@ -130,6 +132,7 @@ const workItems = computed(() => (resources.value[workSource.value]?.records || 
   tone: primaryRole.value === Role.ADMIN ? 'orange' : row.phase === 'REGISTRATION_OPEN' ? 'green' : 'blue',
 }))
 const messages = computed(() => resources.value.messages?.records || [])
+const announcements = computed(() => resources.value.announcements?.records || [])
 // 快捷入口按实际持有角色叠加，负责人仍可进入学生页面；访客只获得公开入口。
 const links = computed(() => {
   const items = []
@@ -226,6 +229,26 @@ onBeforeUnmount(() => { disposed = true; latest++ })
         <strong v-else class="stat-value" :class="{ 'value-unavailable': stat.failed }">{{ stat.failed ? '暂不可用' : stat.value }}</strong>
         <p>{{ stat.description }}</p>
       </router-link>
+    </section>
+    <section v-if="signedIn" class="panel announcements" aria-labelledby="announcements-title">
+      <div class="panel-heading">
+        <h2 id="announcements-title">通知公告</h2>
+        <router-link class="text-link" to="/announcements">查看更多 →</router-link>
+      </div>
+      <div v-if="loadingKeys.announcements" class="message-empty" role="status">正在加载公告…</div>
+      <div v-else-if="errors.announcements" class="message-empty" role="status">
+        公告暂时无法加载。<button type="button" class="text-button" @click="load">重试</button>
+      </div>
+      <p v-else-if="!announcements.length" class="message-empty">暂无公告</p>
+      <ul v-else class="announcement-list">
+        <li v-for="item in announcements" :key="item.id">
+          <router-link :to="{ path: '/announcements', query: { id: item.id } }">
+            <span class="status-badge" :class="item.clubId ? 'green' : 'blue'" :title="item.clubName">{{ item.clubName || '全校' }}</span>
+            <span class="announcement-title" :title="item.title">{{ item.title }}</span>
+            <time>{{ formatDateTime(item.publishedAt) }}</time>
+          </router-link>
+        </li>
+      </ul>
     </section>
     <div class="workspace-columns">
       <section class="panel work-panel" aria-labelledby="work-title">
@@ -373,6 +396,14 @@ onBeforeUnmount(() => { disposed = true; latest++ })
 .text-link:hover, .text-button:hover { color: #2455b5; }
 .text-button { border: 0; background: transparent; cursor: pointer; padding: 3px 5px; font-family: inherit; }
 .workspace-side { display: grid; gap: 20px; }
+.announcements { margin-top: 20px; }
+.announcement-list { list-style: none; margin: 0; padding: 0 22px 8px; }
+.announcement-list a { display: flex; align-items: center; gap: 14px; border-top: 1px solid #f0f3f8; padding: 10px 0; font-size: 14px; }
+.announcement-list a:hover { color: #396fe4; }
+.announcement-list .status-badge { max-width: 25%; }
+.announcement-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.announcement-title { flex: 1; }
+.announcement-list time { color: #738198; font-size: 12px; }
 .shortcut-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 14px 18px; gap: 7px; }
 .shortcut { display: flex; flex-direction: column; align-items: center; gap: 9px; font-size: 12px; padding: 12px 0 8px; border-radius: 8px; color: #5d6d84; }
 .shortcut:hover { background: #f5f8fe; color: #396fe4; }
