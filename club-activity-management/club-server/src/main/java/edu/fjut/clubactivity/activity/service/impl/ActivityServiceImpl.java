@@ -358,7 +358,8 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     /** 社团先于活动加锁，与社团停用保持一致顺序。 */
-    private Activity lockForLeader(long activityId, long leaderId) {
+    @Override
+    public Activity lockForLeader(long activityId, long leaderId) {
         Activity original = requireActivity(activityId);
         clubService.requireLeaderForUpdate(original.getClubId(), leaderId);
         return activityMapper.selectForUpdate(activityId);

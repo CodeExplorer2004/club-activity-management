@@ -59,4 +59,7 @@ public interface ActivityService {
 
     /** 按主键取活动，不存在时抛出业务异常。 */
     Activity requireActivity(long activityId);
+
+    /** 在写事务中按社团、活动顺序加锁并校验现任负责人。 */
+    Activity lockForLeader(long activityId, long leaderId);
 }

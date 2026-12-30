@@ -3,6 +3,7 @@ import { Decision } from '../../constants/business'
 
 import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
+import ActivityAttachments from '../../components/ActivityAttachments.vue'
 import { usePagedList } from '../../composables/usePagedList'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -14,6 +15,7 @@ const { submitting, run } = useSubmission()
 
 // 管理员活动审核：通过无需理由，驳回必须填写 1 到 500 字理由，取消弹窗不提交请求。
 const tab = ref('pending')
+const pendingTable = ref(null)
 const status = ref('ALL')
 const keyword = ref('')
 const listError = ref('')
@@ -136,7 +138,7 @@ onMounted(load)
     </div>
     <el-alert v-if="listError" :title="listError" type="error" :closable="false" />
     <el-button v-if="listError" @click="load">重试</el-button>
-    <el-table v-if="tab === 'pending'" v-loading="loading" :data="activities" empty-text="暂无待审核活动">
+    <el-table v-if="tab === 'pending'" ref="pendingTable" v-loading="loading" :data="activities" row-key="id" empty-text="暂无待审核活动">
       <el-table-column type="expand">
         <template #default="scope">
           <el-descriptions :column="2" border style="margin: 12px 24px">
@@ -148,6 +150,7 @@ onMounted(load)
             <el-descriptions-item label="活动开始">{{ formatDateTime(scope.row.startAt) }}</el-descriptions-item>
             <el-descriptions-item label="活动结束">{{ formatDateTime(scope.row.endAt) }}</el-descriptions-item>
           </el-descriptions>
+          <ActivityAttachments :key="scope.row.id" :activity="scope.row" style="margin: 16px 24px" />
         </template>
       </el-table-column>
       <el-table-column prop="title" label="活动" width="220" />
@@ -157,8 +160,9 @@ onMounted(load)
         <template #default="scope">{{ formatDateTime(scope.row.startAt) }}</template>
       </el-table-column>
       <el-table-column prop="capacity" label="人数" width="80" />
-      <el-table-column label="操作" width="160">
+      <el-table-column label="操作" width="220" fixed="right">
         <template #default="scope">
+          <el-button type="primary" link @click="pendingTable.toggleRowExpansion(scope.row)">详情与资料</el-button>
           <el-button :disabled="submitting" type="success" link @click="decide(scope.row, Decision.APPROVE)">通过</el-button>
           <el-button :disabled="submitting" type="danger" link @click="decide(scope.row, Decision.REJECT)">驳回</el-button>
         </template>
@@ -188,6 +192,7 @@ onMounted(load)
         </section>
       </template>
     </div>
+    <ActivityAttachments v-if="detailVisible && selected" :key="selected.id" :activity="selected" />
     <section v-loading="auditLoading">
       <h3>最近一次审核</h3>
       <el-alert v-if="auditError" :title="auditError" type="error" :closable="false" />

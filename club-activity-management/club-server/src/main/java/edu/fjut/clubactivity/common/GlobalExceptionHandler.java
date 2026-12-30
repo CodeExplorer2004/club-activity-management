@@ -94,7 +94,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Result<Void>> handleUploadSize(MaxUploadSizeExceededException exception) {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Result.failure(413, "图片不能超过2MB"));
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Result.failure(413, "上传过大，活动资料限10MB，头像和社团Logo限2MB"));
     }
 
     @ExceptionHandler(Exception.class)

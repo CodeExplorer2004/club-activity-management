@@ -20,6 +20,7 @@ TRUNCATE TABLE notification;
 TRUNCATE TABLE activity_review;
 TRUNCATE TABLE activity_attendance;
 TRUNCATE TABLE activity_registration;
+TRUNCATE TABLE activity_attachment;
 TRUNCATE TABLE activity_audit;
 TRUNCATE TABLE activity_info;
 TRUNCATE TABLE club_join_application;
