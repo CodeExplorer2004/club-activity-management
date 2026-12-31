@@ -197,7 +197,9 @@ public class ActivityRegistrationServiceImpl implements ActivityRegistrationServ
             return new ActivityRegistrationVO(
                     registration.getId(), activity.getId(), activity.getTitle(),
                     user.getId(), user.getStudentNo(), user.getRealName(),
-                    registration.getStatus(), registration.getRegisteredAt(), activity.getEndAt(), canReview,
+                    registration.getStatus(), registration.getRegisteredAt(),
+                    activity.getSignupEndAt().atZone(businessClock.getZone()).toInstant().toEpochMilli(),
+                    activity.getEndAt(), canReview,
                     activity.getAuditStatus(), activity.getCancelReason(), activity.getCancelledAt());
         });
     }

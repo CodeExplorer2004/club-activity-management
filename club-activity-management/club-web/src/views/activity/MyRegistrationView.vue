@@ -5,7 +5,7 @@ import { validateForm } from '../../utils/formValidation'
 import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
 import { usePagedList } from '../../composables/usePagedList'
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { activityApi } from '../../api/activity'
 import { activityPhaseLabel, registrationStatusLabel } from '../../utils/activityPresentation'
@@ -16,6 +16,25 @@ const { submitting, run } = useSubmission()
 
 // 我的活动：展示本人报名记录，可取消报名或对已结束活动提交一次评价。
 const { records: registrations, total, page, size, loading, load } = usePagedList(activityApi.myRegistrations)
+const now = ref(Date.now())
+
+function canCancelRegistration(row) {
+  return row.status === RegistrationStatus.REGISTERED && now.value <= row.signupEndAtMillis
+}
+
+// 只在当前页最近的报名截止时刻之后刷新按钮，无需轮询接口。
+watch(registrations, (records, _, onCleanup) => {
+  let timer
+  function updateCancellationButtons() {
+    now.value = Date.now()
+    const nextDeadline = Math.min(...records.filter(canCancelRegistration).map(row => row.signupEndAtMillis))
+    if (Number.isFinite(nextDeadline)) {
+      timer = setTimeout(updateCancellationButtons, Math.min(nextDeadline - now.value + 1, 2_147_483_647))
+    }
+  }
+  updateCancellationButtons()
+  onCleanup(() => clearTimeout(timer))
+})
 const reviewVisible = ref(false)
 const selected = ref(null)
 const review = reactive({ score: 5, content: '' })
@@ -84,7 +103,7 @@ onMounted(load)
       <el-table-column label="操作" width="260">
         <template #default="scope">
           <el-button type="primary" link @click="openDetail(scope.row)">查看详情</el-button>
-          <el-button :disabled="submitting" v-if="scope.row.status === RegistrationStatus.REGISTERED" type="danger" link @click="cancel(scope.row)">取消报名</el-button>
+          <el-button :disabled="submitting" v-if="canCancelRegistration(scope.row)" type="danger" link @click="cancel(scope.row)">取消报名</el-button>
           <el-button :disabled="submitting" v-if="scope.row.canReview" type="primary" link @click="openReview(scope.row)">活动评价</el-button>
         </template>
       </el-table-column>
