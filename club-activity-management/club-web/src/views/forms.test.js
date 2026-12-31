@@ -1,4 +1,6 @@
 import { createRenderer, createSSRApp, h, provide, inject, computed, nextTick, ssrContextKey } from 'vue'
+import { reactive } from 'vue'
+import { routerKey, routeLocationKey } from 'vue-router'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -25,6 +27,9 @@ function mount(component) {
   const app = renderer.createApp(component)
   app.provide(ssrContextKey, { modules: new Set() })
   app.config.warnHandler = () => {}
+  const route = reactive({ query: {} })
+  app.provide(routeLocationKey, route)
+  app.provide(routerKey, { push: target => { route.query = target.query; return Promise.resolve() } })
   app.mount({})
   apps.push(app)
   return app._instance.setupState

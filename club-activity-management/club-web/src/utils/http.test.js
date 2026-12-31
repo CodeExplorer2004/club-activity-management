@@ -17,6 +17,31 @@ describe('http client', () => {
     client.defaults.adapter = async (config) => ({ data: { code: 400, message: '名额已满' }, status: 200, headers: {}, config })
     await expect(client.post('/test')).rejects.toMatchObject({ message: '名额已满' })
   })
+  it('returns the authenticated download as a blob without applying the JSON envelope', async () => {
+    const session = createSessionStore(storage())
+    session.login('token-file', { id: 1, roles: ['LEADER'] })
+    const client = createHttpClient(session, vi.fn())
+    const pdf = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
+    client.defaults.adapter = async config => {
+      expect(config.headers.satoken).toBe('token-file')
+      return { data: pdf, status: 200, headers: {}, config }
+    }
+    await expect(client.get('/download', { responseType: 'blob' })).resolves.toBe(pdf)
+  })
+  it('decodes download errors without saving JSON and still expires the current session', async () => {
+    const session = createSessionStore(storage())
+    session.login('expired-token', { id: 1, roles: ['ADMIN'] })
+    const navigate = vi.fn()
+    const client = createHttpClient(session, navigate)
+    const data = new Blob([JSON.stringify({ code: 401, message: '请重新登录' })], { type: 'application/json;charset=UTF-8' })
+    client.defaults.adapter = async config => Promise.reject({ config, response: { status: 401, data, config } })
+    await expect(client.get('/download', { responseType: 'blob' })).rejects.toMatchObject({
+      response: { data: { message: '请重新登录' } },
+    })
+    expect(navigate).toHaveBeenCalledWith('/login')
+    client.defaults.adapter = async config => ({ config, data, headers: {}, status: 200 })
+    await expect(client.get('/download', { responseType: 'blob' })).rejects.toMatchObject({ message: '请重新登录' })
+  })
   it('adds satoken header to authenticated requests', async () => {
     const session = createSessionStore(storage())
     session.login('token-abc', { id: 1, roles: ['STUDENT'] })

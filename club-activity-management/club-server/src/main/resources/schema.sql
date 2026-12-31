@@ -95,6 +95,20 @@ CREATE TABLE IF NOT EXISTS activity_info (
     FOREIGN KEY (created_by) REFERENCES sys_user(id)
 );
 
+CREATE TABLE IF NOT EXISTS activity_attachment (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    activity_id BIGINT NOT NULL,
+    category VARCHAR(20) NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    storage_key VARCHAR(36) NOT NULL UNIQUE,
+    size_bytes BIGINT NOT NULL,
+    uploader_id BIGINT NOT NULL,
+    uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_attachment_activity_time (activity_id, uploaded_at, id),
+    FOREIGN KEY (activity_id) REFERENCES activity_info(id),
+    FOREIGN KEY (uploader_id) REFERENCES sys_user(id)
+);
+
 CREATE TABLE IF NOT EXISTS activity_audit (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     activity_id BIGINT NOT NULL,
@@ -141,6 +155,23 @@ CREATE TABLE IF NOT EXISTS activity_review (
     FOREIGN KEY (user_id) REFERENCES sys_user(id)
 );
 
+
+CREATE TABLE IF NOT EXISTS announcement (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    club_id BIGINT NULL,
+    title VARCHAR(120) NOT NULL,
+    content VARCHAR(2000) NOT NULL,
+    publisher_id BIGINT NOT NULL,
+    publisher_role VARCHAR(20) NOT NULL,
+    published_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    withdrawn_by BIGINT NULL,
+    withdrawn_at DATETIME NULL,
+    INDEX idx_announcement_visible (withdrawn_at, published_at, id),
+    INDEX idx_announcement_club (club_id, published_at, id),
+    FOREIGN KEY (club_id) REFERENCES club_info(id),
+    FOREIGN KEY (publisher_id) REFERENCES sys_user(id),
+    FOREIGN KEY (withdrawn_by) REFERENCES sys_user(id)
+);
 
 CREATE TABLE IF NOT EXISTS notification (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,

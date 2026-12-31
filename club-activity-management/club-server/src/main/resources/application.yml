@@ -3,8 +3,8 @@ spring:
     name: club-server
   servlet:
     multipart:
-      max-file-size: 2MB
-      max-request-size: 3MB
+      max-file-size: 10MB
+      max-request-size: 11MB
   jackson:
     deserialization:
       fail-on-numbers-for-enums: true
@@ -35,4 +35,5 @@ mybatis-plus:
 club:
   upload:
     image-dir: ${CLUB_UPLOAD_IMAGE_DIR:./uploads/images}
+    attachment-dir: ${CLUB_UPLOAD_ATTACHMENT_DIR:./uploads/attachments}
   time-zone: ${CLUB_TIME_ZONE:Asia/Shanghai}

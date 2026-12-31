@@ -4,6 +4,7 @@ import { ActivityAuditStatus } from '../../constants/business'
 import { validateForm } from '../../utils/formValidation'
 import { useSubmission } from '../../composables/useSubmission'
 import ListPagination from '../../components/ListPagination.vue'
+import ActivityAttachments from '../../components/ActivityAttachments.vue'
 import { usePagedList } from '../../composables/usePagedList'
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -137,9 +138,9 @@ onMounted(load)
         <template #default="scope">{{ scope.row.rejectReason || '—' }}</template>
       </el-table-column>
       <el-table-column prop="cancelReason" label="取消原因" min-width="160" />
-      <el-table-column label="操作" width="230" fixed="right">
+      <el-table-column label="操作" width="260" fixed="right">
         <template #default="scope">
-          <el-button :disabled="submitting" link @click="openDetail(scope.row)">查看详情</el-button>
+          <el-button :disabled="submitting" type="primary" link @click="openDetail(scope.row)">详情与资料</el-button>
           <el-button
             :disabled="submitting"
             v-if="[ActivityAuditStatus.DRAFT, ActivityAuditStatus.REJECTED].includes(scope.row.auditStatus)"
@@ -163,6 +164,7 @@ onMounted(load)
   </el-card>
 
   <el-dialog v-model="formVisible" :title="editingId ? '编辑活动' : '创建活动'" width="720px">
+    <p v-if="!editingId">保存草稿后，可在“详情与资料”中上传策划书。</p>
     <el-alert
       v-if="editingId && selectedActivity?.rejectReason"
       :title="`上次驳回理由：${selectedActivity.rejectReason}`"
@@ -194,7 +196,7 @@ onMounted(load)
     </template>
   </el-dialog>
 
-  <el-dialog v-model="detailVisible" title="活动详情" width="720px">
+  <el-dialog v-model="detailVisible" title="活动详情与资料" width="760px" top="6vh">
     <el-descriptions v-if="selectedActivity" :column="2" border>
       <el-descriptions-item label="活动名称" :span="2">{{ selectedActivity.title }}</el-descriptions-item>
       <el-descriptions-item label="所属社团">{{ selectedActivity.clubName }}</el-descriptions-item>
@@ -209,5 +211,6 @@ onMounted(load)
         {{ selectedActivity.rejectReason }}
       </el-descriptions-item>
     </el-descriptions>
+    <ActivityAttachments v-if="detailVisible && selectedActivity" :key="selectedActivity.id" :activity="selectedActivity" leader />
   </el-dialog>
 </template>

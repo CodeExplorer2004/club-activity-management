@@ -49,6 +49,7 @@ async function logout() {
           <el-menu-item index="/">首页</el-menu-item>
           <el-menu-item index="/clubs">社团广场</el-menu-item>
           <el-menu-item index="/activities">活动广场</el-menu-item>
+          <el-menu-item v-if="session.state.token" index="/announcements">通知公告</el-menu-item>
           <el-menu-item v-if="session.state.token" index="/my/profile">个人资料</el-menu-item>
           <el-menu-item v-if="session.state.token" index="/my/notifications">我的消息</el-menu-item>
           <el-menu-item v-if="session.hasRole(Role.STUDENT)" index="/my/registrations">我的活动</el-menu-item>

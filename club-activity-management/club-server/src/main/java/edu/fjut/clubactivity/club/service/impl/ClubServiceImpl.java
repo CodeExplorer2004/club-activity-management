@@ -225,6 +225,7 @@ public class ClubServiceImpl implements ClubService {
         }
     }
 
+    /** 与负责人写操作共用社团行锁，只切换启停状态，不自动处理未结业务。 */
     @Override
     @Transactional
     public void changeStatus(long clubId, ClubStatus status) {
@@ -234,6 +235,7 @@ public class ClubServiceImpl implements ClubService {
         clubMapper.update(null, Wrappers.<Club>lambdaUpdate().eq(Club::getId, clubId).set(Club::getStatus, status.code()));
     }
 
+    /** 写事务先锁社团再校验启用与现任负责人，避免检查通过后社团被并发停用。 */
     @Override
     public void requireLeaderForUpdate(long clubId, long userId) {
         Club club = clubMapper.selectForUpdate(clubId);
@@ -241,6 +243,7 @@ public class ClubServiceImpl implements ClubService {
         if (club.getLeaderUserId() != userId) throw BusinessException.forbidden("只能管理自己负责的社团");
     }
 
+    /** 在社团锁内维护 Logo 引用；file 为空时移除，文件清理由存储服务绑定事务。 */
     @Override
     @Transactional
     public String updateLogo(long clubId, long userId, MultipartFile file) {

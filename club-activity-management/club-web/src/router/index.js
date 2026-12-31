@@ -21,6 +21,7 @@ const AttendanceView = () => import('../views/activity/AttendanceView.vue')
 const AdminDashboardView = () => import('../views/dashboard/AdminDashboardView.vue')
 const AdminUserView = () => import('../views/user/AdminUserView.vue')
 const NotificationView = () => import('../views/user/NotificationView.vue')
+const AnnouncementView = () => import('../views/user/AnnouncementView.vue')
 const ProfileView = () => import('../views/user/ProfileView.vue')
 
 const router = createRouter({
@@ -36,6 +37,7 @@ const router = createRouter({
         { path: '', component: HomeView, meta: { public: true } },
         { path: 'clubs', component: ClubListView, meta: { public: true } },
         { path: 'activities', component: ActivityListView, meta: { public: true } },
+        { path: 'announcements', component: AnnouncementView },
         { path: 'my/profile', component: ProfileView },
         { path: 'my/notifications', component: NotificationView },
         { path: 'my/registrations', component: MyRegistrationView, meta: { roles: [Role.STUDENT] } },
